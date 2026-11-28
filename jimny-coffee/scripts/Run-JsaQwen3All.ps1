@@ -1,4 +1,4 @@
-# PowerShell 5.1: update POS-derived dataset, refresh Ollama aggregate context,
+# PowerShell 5.1: update POS-derived dataset, publish separate aggregate context,
 # generate instruction pairs; run actual Qwen3 LoRA on day 1 if CUDA is ready.
 # Does not migrate DB, mutate stock/transactions, or replace original Ollama model.
 param(
@@ -38,7 +38,7 @@ try {
         Write-Host '[1/4] Menggunakan dataset Fase 2 yang sudah ada' -ForegroundColor DarkYellow
     }
 
-    Write-Host '[2/4] Update Ollama Qwen3 menggunakan ringkasan harian (bukan fine-tuning)' -ForegroundColor Cyan
+    Write-Host '[2/4] Simpan ringkasan harian terpisah dan refresh alias tanpa data bisnis di SYSTEM (bukan fine-tuning)' -ForegroundColor Cyan
     & python -B scripts/jsa_qwen3_learning.py refresh --apply
     if ($LASTEXITCODE -ne 0) { throw 'Ollama refresh gagal; model lama tetap tersedia' }
 
@@ -86,7 +86,7 @@ try {
         Write-Host 'Fine-tuning LoRA dijadwalkan tanggal 1 tiap bulan. -ForceFineTune untuk uji manual.' -ForegroundColor DarkYellow
     }
 
-    Write-Host 'SELESAI: model jimny-qwen3:adaptive memakai agregat terbaru.' -ForegroundColor Green
+    Write-Host 'SELESAI: snapshot agregat disimpan terpisah; SYSTEM model jimny-qwen3:adaptive tidak memuat snapshot.' -ForegroundColor Green
     Write-Host 'Bobot Qwen3 asli tidak berubah; LoRA kandidat hanya apabila GPU, data, dan evaluasi cukup.'
 } catch {
     Write-Host ("JSA QWEN3 GAGAL: " + $_.Exception.Message) -ForegroundColor Red

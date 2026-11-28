@@ -81,7 +81,9 @@ jobs:
         run: |
           npm ci
           npm run build
-          node --test tests/JavaScript/pos-xss.test.cjs
+
+      - name: Run JavaScript security tests
+        run: node --test tests/JavaScript/pos-xss.test.cjs tests/JavaScript/jsa-stream-security.test.cjs
 
       - name: Prepare dedicated test database
         run: php artisan migrate --force --no-interaction

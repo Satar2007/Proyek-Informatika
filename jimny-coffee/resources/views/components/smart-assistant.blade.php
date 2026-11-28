@@ -2453,7 +2453,9 @@ function smartAssistant(){
             let replyIndex=-1;
 const aiStates={
     idle:{header:'Menunggu AI',message:'JIMNY AI'},
-    local:{header:'Qwen3 Aktif',message:'AI Lokal \u00B7 Qwen3'},
+    local:{header:'Qwen3 Aktif',message:'AI Lokal \u00B7 Qwen3 (belum terverifikasi)'},
+    calculated:{header:'Kalkulator JSA',message:'Perhitungan input hipotetis'},
+    comparison:{header:'Kalkulator POS',message:'Perhitungan data POS'},
     verified:{header:'POS Langsung',message:'Data POS \u00B7 Query Langsung'},
     fallback:{header:'Mode Cadangan',message:'Mode Cadangan \u00B7 Laravel'},
     error:{header:'AI Terputus',message:'AI \u00B7 Koneksi Terputus'},
@@ -2472,6 +2474,7 @@ setAiStatus('idle');
                     replyIndex=this.messages.length-1;
                     this.streamingReply=true;
                 }
+                if(typeof piece!=='string' || this.messages[replyIndex].text.length+piece.length>256*1024)throw new Error('AI answer too large');
                 this.messages[replyIndex].text+=piece;
                 this.messages[replyIndex].label=(aiStates[this.aiStatus]||aiStates.unknown).message;
                 this.scroll();
@@ -2483,73 +2486,100 @@ setAiStatus('idle');
                     body:JSON.stringify({message:text,history,owner_days:window.JimnyOwnerV20?.days||30,owner_horizon:window.JimnyOwnerV20?.horizon||7}),
                     signal:controller.signal
                 });
+                if(response.status===429){
+                    const retry=Number(response.headers.get('Retry-After'));
+                    setAiStatus('error');
+                    append('Batas permintaan tercapai atau AI sedang sibuk. '+(Number.isFinite(retry)&&retry>0?'Coba lagi setelah '+Math.ceil(retry)+' detik.':'Coba lagi beberapa saat.'));
+                    return;
+                }
+                if(response.status===503){setAiStatus('error');append('Layanan AI belum tersedia. Coba lagi nanti.');return;}
                 if(!response.ok){throw new Error('Status '+response.status);}
-                const contentType=response.headers.get('content-type')||'';
-                if(!contentType.includes('ndjson')){
-                    const data=await response.json();
-                    if(data.fallback===true) setAiStatus("fallback");
-                    else if(typeof data.engine==="string" && /^ollama:/i.test(data.engine)) setAiStatus("local");
-                    else if(data.engine==="pos_query:cashier_today") setAiStatus("verified");
-                    else setAiStatus("unknown");
-                    append(String(data.answer||"AI belum dapat menjawab."));
-                    if(replyIndex>=0){
-                        this.messages[replyIndex].engine=typeof data.engine==="string"?data.engine:null;
-                        this.messages[replyIndex].source=typeof data.source==="string"?data.source:null;
-                        this.messages[replyIndex].fallback=data.fallback===true;
+                const contentType=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+                const isStream=contentType==='application/x-ndjson' || contentType==='application/ndjson';
+                if(!isStream && contentType!=='application/json')throw new Error('Invalid AI content type');
+                // Bound browser memory independently of the server-side inference budget.
+                const maxBytes=2*1024*1024;
+                const maxText=256*1024;
+                let totalBytes=0, buffered='', terminal=false, receivedDelta=false;
+                const onLine=(line)=>{
+                    if(!line.trim())return;
+                    if(terminal)throw new Error('Unexpected event after terminal');
+                    const event=JSON.parse(line);
+                    if(!event || typeof event!=='object' || Array.isArray(event) || typeof event.text!=='string')throw new Error('Invalid AI event');
+                    if(event.type==='delta'){
+                        if(event.text){receivedDelta=true;setAiStatus('local');append(event.text);}
+                    }else if(event.type==='done'){
+                        if(!receivedDelta || replyIndex<0 || !this.messages[replyIndex].text.trim() || event.text!=='')throw new Error('Empty AI stream');
+                        terminal=true;
+                    }else if(event.type==='fallback'){
+                        if(receivedDelta || !event.text.trim())throw new Error('Invalid fallback');
+                        setAiStatus('fallback');append(event.text);terminal=true;
+                    }else if(event.type==='error'){
+                        setAiStatus('error');append((receivedDelta?'\n\n[Jawaban belum selesai]\n':'')+(event.text.trim()||'Respons terputus.'));terminal=true;
+                    }else{
+                        throw new Error('Unknown AI event');
                     }
-                }else if(response.body && response.body.getReader){
+                };
+                const consume=(chunk)=>{
+                    buffered+=chunk;
+                    if(!isStream)return;
+                    let index;
+                    while((index=buffered.indexOf('\n'))>=0){
+                        const line=buffered.slice(0,index);buffered=buffered.slice(index+1);
+                        onLine(line);
+                    }
+                };
+                if(response.body && response.body.getReader){
                     const reader=response.body.getReader();
-                    const decoder=new TextDecoder('utf-8');
-                    let buffered='';
-                    const onLine=(line)=>{
-                        if(!line.trim())return;
-                        let event;try{event=JSON.parse(line);}catch(_){return;}
-                        if(event.type==="delta"){
-                            if(this.aiStatus!=="fallback")setAiStatus("local");
-                            append(String(event.text||""));
-                        }else if(event.type==="fallback"){
-                            setAiStatus("fallback");
-                            append(String(event.text||""));
-                        }else if(event.type==="error"){
-                            setAiStatus("error");
-                            append("\n"+String(event.text||"Respons terputus."));
+                    const decoder=new TextDecoder('utf-8',{fatal:true});
+                    try{
+                        while(true){
+                            const {done,value}=await reader.read();
+                            if(done)break;
+                            totalBytes+=value.byteLength;
+                            if(totalBytes>maxBytes)throw new Error('AI response too large');
+                            consume(decoder.decode(value,{stream:true}));
                         }
-                    };
-                    while(true){
-                        const {done,value}=await reader.read();
-                        if(done)break;
-                        buffered+=decoder.decode(value,{stream:true});
-                        let index;
-                        while((index=buffered.indexOf('\n'))>=0){
-                            const line=buffered.slice(0,index);buffered=buffered.slice(index+1);
-                            onLine(line);
-                        }
+                        consume(decoder.decode());
+                    }catch(error){
+                        controller.abort();
+                        throw error;
+                    }finally{
+                        reader.releaseLock();
                     }
-                    buffered+=decoder.decode();
-                    if(buffered.trim())onLine(buffered);
                 }else{
                     const raw=await response.text();
-                    for(const line of raw.split('\n')){
-                        if(!line.trim())continue;
-                        try{
-                            const event=JSON.parse(line);
-                            if(event.type==="delta"){
-                                if(this.aiStatus!=="fallback")setAiStatus("local");
-                                append(String(event.text||""));
-                            }else if(event.type==="fallback"){
-                                setAiStatus("fallback");
-                                append(String(event.text||""));
-                            }else if(event.type==="error"){
-                                setAiStatus("error");
-                                append("\n"+String(event.text||"Respons terputus."));
-                            }
-                        }catch(_){}
-                    }
+                    if(new TextEncoder().encode(raw).byteLength>maxBytes)throw new Error('AI response too large');
+                    consume(raw);
+                }
+                if(isStream){
+                    if(buffered.trim())onLine(buffered);
+                    if(!terminal)throw new Error('Incomplete AI stream');
+                }else{
+                    const data=JSON.parse(buffered);
+                    if(!data || typeof data!=='object' || Array.isArray(data) || typeof data.answer!=='string' || !data.answer.trim() || data.answer.length>maxText)throw new Error('Invalid AI answer');
+                    if(data.fallback===true) setAiStatus("fallback");
+                    else if(typeof data.engine==="string" && /^ollama:/i.test(data.engine)) setAiStatus("local");
+                    else if(data.answer_verified===true && data.engine==="pos_query:cashier_today" && data.source==="pos_database") setAiStatus("verified");
+                    else if(data.calculation_verified===true && data.engine==="calculator:explicit_change" && data.source==="user_hypothetical") setAiStatus("calculated");
+                    else if(data.answer_verified===true && data.engine==="calculator:pos_period_change" && data.source==="pos_database") setAiStatus("comparison");
+                    else setAiStatus("unknown");
+                    append(data.answer);
+                    this.messages[replyIndex].engine=typeof data.engine==="string"?data.engine:null;
+                    this.messages[replyIndex].source=typeof data.source==="string"?data.source:null;
+                    this.messages[replyIndex].fallback=data.fallback===true;
                 }
                 if(replyIndex<0||!this.messages[replyIndex].text.trim()){setAiStatus('error');append('AI belum menghasilkan jawaban. Coba lagi.');}
             }catch(e){
                 setAiStatus('error');
-                append(e.name==='AbortError'?'AI membutuhkan waktu terlalu lama. Coba pertanyaan lebih singkat.':'Koneksi ke AI terputus. Periksa layanan Ollama dan Laravel.');
+                const partial=replyIndex>=0;
+                if(partial){
+                    this.messages[replyIndex].text=this.messages[replyIndex].text.slice(0,256*1024-512);
+                    delete this.messages[replyIndex].engine;
+                    delete this.messages[replyIndex].source;
+                    delete this.messages[replyIndex].fallback;
+                }
+                append((partial?'\n\n[Jawaban belum selesai atau tidak valid]\n':'')+(e.name==='AbortError'?'AI membutuhkan waktu terlalu lama. Coba pertanyaan lebih singkat.':'Respons AI gagal atau tidak lengkap. Coba lagi.'));
             }finally{
                 clearTimeout(timeout);this.loading=false;this.streamingReply=false;this.scroll();
             }
