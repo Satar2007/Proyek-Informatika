@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\JsaDecisionService;
+use App\Services\JsaConversationContext;
+use App\Services\JsaInferenceGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -14,19 +15,26 @@ use Throwable;
  */
 class JimnyLocalAiController extends Controller
 {
-    public function chat(Request $request, SmartAssistantController $pos, JsaDecisionService $jsa): StreamedResponse|\Illuminate\Http\JsonResponse
+    public function chat(Request $request, SmartAssistantController $pos): StreamedResponse|\Illuminate\Http\JsonResponse
     {
-        // JIMNY_OWNER_V20: one source for owner facts; cashier path stays scoped.
-        if (in_array($request->user()->role, ['owner', 'admin'], true)) {
-            return app(JimnyOwnerV20Controller::class)->chat($request, app(\App\Services\JimnyOwnerV20Service::class));
-        }
         $input = $request->validate([
             'message' => ['required', 'string', 'max:500'],
             'simulation_mode' => ['sometimes','boolean'],
-            'history' => ['sometimes', 'array', 'max:6'],
+            'history' => ['sometimes', 'array', 'list', 'max:6'],
+            'history.*' => ['required', 'array:role,content'],
             'history.*.role' => ['required', 'in:user,assistant'],
             'history.*.content' => ['required', 'string', 'max:400'],
         ]);
+
+        $role = (string) $request->user()?->role;
+        abort_unless(in_array($role, ['kasir', 'owner', 'admin'], true), 403);
+
+        // Select the authorized data mode before any calculator, POS or AI work.
+        $simulation = $request->boolean('simulation_mode');
+        abort_if($simulation && $role === 'kasir', 403);
+        if (in_array($role, ['owner', 'admin'], true)) {
+            return app(JimnyOwnerV20Controller::class)->chat($request, app(\App\Services\JimnyOwnerV20Service::class));
+        }
 
         $message = trim((string) $input['message']);
         // JSA_FASE8_EXPLICIT_HYPOTHETICAL: deterministic answer, no POS queries or Ollama.
@@ -35,7 +43,6 @@ class JimnyLocalAiController extends Controller
             return response()->json($explicitChange)->header('Cache-Control', 'private, no-store');
         }
 
-        $role = (string) $request->user()->role;
         // JIMNY_V20_P1_VERIFIED_DAILY_SALES
         // Direct read-only POS answer for current-day cashier sales. Never use business-wide totals.
         if ($role === 'kasir'
@@ -59,6 +66,7 @@ class JimnyLocalAiController extends Controller
                         . '; transaksi sukses dan lunas ' . (int) $row->receipts . '.',
                     'source' => 'pos_database',
                     'engine' => 'pos_query:cashier_today',
+                    'answer_verified' => true,
                     'fallback' => false,
                     'scope' => 'own_cashier_transactions',
                     'date' => $day->toDateString(),
@@ -140,56 +148,9 @@ class JimnyLocalAiController extends Controller
             }
         }
 
-        if (!$isGreeting && in_array($role, ['admin', 'owner'], true)
-            && preg_match('/\b(ml|jsa|forecast|prediksi|restok|restock)\b/u', $topic)) {
-            try {
-                $package = $jsa->latest();
-                if (($package['integrity']['verified'] ?? false) === true) {
-                    $forecast = $package['forecast']['forecast'] ?? [];
-                    $restock = $package['restock'] ?? [];
-                    $positiveRestock = 0;
-                    foreach (($restock['recommendations'] ?? []) as $item) {
-                        if (is_array($item) && ($item['status'] ?? '') === 'restock'
-                            && (float) ($item['restock_qty'] ?? 0) > 0) {
-                            ++$positiveRestock;
-                        }
-                    }
-                    $facts['jsa_ml'] = [
-                        'status' => $package['status'] ?? 'REVIEW_REQUIRED',
-                        'model' => $forecast['model'] ?? null,
-                        'forecast_date' => $restock['date'] ?? null,
-                        'total_portions' => $forecast['total']['point'] ?? null,
-                        'restock_menu_count' => $positiveRestock,
-                        'mode' => $restock['mode'] ?? null,
-                        'warning' => 'DEMO/REVIEW_REQUIRED tidak boleh dipakai sebagai instruksi pembelian.',
-                    ];
-                }
-            } catch (Throwable $ignored) {
-                $facts['jsa_ml'] = 'Hasil ML tidak tersedia atau verifikasi gagal.';
-            }
-        }
-
-        // JIMNY_SIMULATION_V19_START: mode demo hanya Owner/Admin, fakta live DITIMPA secara eksplisit.
-        $isSimulation19 = $request->boolean('simulation_mode');
-        if ($isSimulation19) {
-            abort_unless(in_array($role, ['admin','owner'], true), 403);
-            try {
-                $facts = ['simulation_lab' => app(\App\Services\JimnySimulationLabService::class)
-                    ->factsForAi($message)];
-            } catch (\Throwable $e) {
-                report($e);
-                $facts = ['simulation_lab' => 'Dataset simulasi belum tersedia. Jangan membuat angka.'];
-            }
-        }
-        // JIMNY_SIMULATION_V19_END
-
-        $privileged = in_array($role, ['owner', 'admin'], true);
-        $roleInstructions = $privileged
-            ? 'Kamu membantu Owner/Admin memahami performa dan operasi coffee shop. '
-                . 'Boleh menjelaskan hasil POS dan hasil ML yang tersedia dengan sumber serta statusnya. '
-            : 'Kamu membantu Kasir bekerja cepat: cek ketersediaan stok dan menu, '
-                . 'jawab pertanyaan operasional singkat. Jangan membagikan laporan keuangan '
-                . 'menyeluruh, analisis strategis, ataupun hasil ML khusus Owner/Admin. ';
+        $roleInstructions = 'Kamu membantu Kasir bekerja cepat: cek ketersediaan stok dan menu, '
+            . 'jawab pertanyaan operasional singkat. Jangan membagikan laporan keuangan '
+            . 'menyeluruh, analisis strategis, ataupun hasil ML khusus Owner/Admin. ';
 
         $system = 'Kamu JIMNY AI, asisten resmi JIMNY COFFEE. Pakai bahasa Indonesia yang '
             . 'ramah, singkat, dan lugas; maksimal 3 kalimat untuk pertanyaan ringan. '
@@ -207,30 +168,9 @@ class JimnyLocalAiController extends Controller
             . 'Role terautentikasi: ' . $role . '. '
             . 'DATA FAKTUAL: ' . json_encode($facts, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 
-        // JIMNY_SIMULATION_V19: pisahkan sumber nyata dan sintetis.
-        if ($isSimulation19) {
-            $system = 'Kamu JIMNY AI dalam MODE SIMULASI 24 BULAN. '
-                . 'SELURUH angka, menu, stok, omzet, dan prediksi berasal dari DATA SINTETIS, '
-                . 'BUKAN POS NYATA. Awali semua jawaban berbasis data dengan "SIMULASI:". '
-                . 'Tidak boleh menggabungkan fakta transaksi nyata atau menyimpulkan hasil dummy '
-                . 'sebagai bukti model akurat pada bisnis nyata. '
-                . 'Jika backtest tidak tersedia, sebutkan. '
-                . 'Jangan memberikan instruksi pembelian stok sungguhan. '
-                . 'Gunakan bahasa Indonesia ringkas, jangan mengarang angka. '
-                . 'DATA SINTETIS: '
-                . json_encode($facts, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
-        }
+        $messages = JsaConversationContext::messages($system, $input['history'] ?? [], $message);
 
-        $messages = [['role' => 'system', 'content' => $system]];
-        foreach (array_slice($input['history'] ?? [], -6) as $item) {
-            $messages[] = [
-                'role' => $item['role'],
-                'content' => $item['content'],
-            ];
-        }
-        $messages[] = ['role' => 'user', 'content' => $message];
-
-        return response()->stream(function () use ($messages, $request, $pos, $isGreeting, $isSimulation19) {
+        return response()->stream(function () use ($messages, $request, $pos, $isGreeting) {
             // A simple JSON-line protocol; the browser appends text as it is generated.
             $emit = static function (string $type, string $text = ''): void {
                 echo json_encode(['type' => $type, 'text' => $text],
@@ -239,8 +179,26 @@ class JimnyLocalAiController extends Controller
                 flush();
             };
 
+            // Acquire only when the stream actually starts, not when it is constructed.
+            try {
+                $lock = JsaInferenceGuard::acquire();
+            } catch (Throwable $e) {
+                report($e);
+                $emit('error', 'Pengaman AI belum tersedia. Coba lagi nanti.');
+                return;
+            }
+            if ($lock === null) {
+                $emit('error', 'AI lokal sedang sibuk. Coba lagi beberapa detik.');
+                return;
+            }
+
+            $previousAbort = ignore_user_abort(true);
             $hasText = false;
             $buffer = '';
+            $body = null;
+            $bytes = 0;
+            $done = false;
+            $deadline = hrtime(true) + JsaInferenceGuard::STREAM_SECONDS * 1_000_000_000;
             try {
                 $response = Http::connectTimeout(3)
                     ->timeout(55)
@@ -257,35 +215,62 @@ class JimnyLocalAiController extends Controller
                             'num_ctx' => 2048,
                         ],
                     ]);
+                $body = $response->toPsrResponse()->getBody();
                 if (!$response->successful()) {
                     throw new \RuntimeException('Ollama response status ' . $response->status());
                 }
-                $body = $response->toPsrResponse()->getBody();
                 while (!$body->eof()) {
+                    if (connection_aborted()) { return; }
+                    if (hrtime(true) >= $deadline) {
+                        throw new \RuntimeException('AI stream deadline exceeded');
+                    }
                     $chunk = $body->read(2048);
-                    if ($chunk === '') { continue; }
+                    if (connection_aborted()) { return; }
+                    if (hrtime(true) >= $deadline) {
+                        throw new \RuntimeException('AI stream deadline exceeded');
+                    }
+                    if ($chunk === '') {
+                        if (!$body->eof()) { usleep(10000); }
+                        continue;
+                    }
+                    $bytes += strlen($chunk);
+                    if ($bytes > JsaInferenceGuard::MAX_RESPONSE_BYTES) {
+                        throw new \RuntimeException('AI stream too large');
+                    }
                     $buffer .= $chunk;
                     while (($newline = strpos($buffer, "\n")) !== false) {
                         $line = trim(substr($buffer, 0, $newline));
                         $buffer = substr($buffer, $newline + 1);
                         if ($line === '') { continue; }
                         $event = json_decode($line, true);
-                        if (!is_array($event)) { continue; }
-                        $delta = (string) ($event['message']['content'] ?? '');
+                        if (!is_array($event) || isset($event['error'])) {
+                            throw new \RuntimeException('Invalid AI stream event');
+                        }
+                        $delta = $event['message']['content'] ?? '';
+                        if (!is_string($delta)) {
+                            throw new \RuntimeException('Invalid AI stream text');
+                        }
                         if ($delta !== '') {
                             $hasText = true;
                             $emit('delta', $delta);
+                            if (connection_aborted()) { return; }
                         }
-                        if (($event['done'] ?? false) === true) { break 2; }
+                        if (($event['done'] ?? false) === true) {
+                            if (($event['done_reason'] ?? null) === 'length') {
+                                $emit('error', 'Jawaban mencapai batas panjang. Tanyakan satu hal lebih spesifik.');
+                                return;
+                            }
+                            $done = true;
+                            break 2;
+                        }
                     }
                 }
-                if (!$hasText) { throw new \RuntimeException('Empty AI response'); }
+                if (!$hasText || !$done) { throw new \RuntimeException('Incomplete AI response'); }
                 $emit('done');
             } catch (Throwable $e) {
+                if (connection_aborted()) { return; }
                 if (!$hasText) {
-                    if ($isSimulation19) {
-                        $fallback = 'SIMULASI: AI lokal sedang tidak tersedia. Tidak ada jawaban cadangan dari POS nyata; coba lagi setelah Ollama aktif.';
-                    } elseif ($isGreeting) {
+                    if ($isGreeting) {
                         $fallback = 'Halo! Aku JIMNY, asisten bisnis coffee shop ini. AI lokal sedang tidak bisa diakses; coba lagi sebentar ya.';
                     } else {
                         try {
@@ -300,10 +285,20 @@ class JimnyLocalAiController extends Controller
                 } else {
                     $emit('error', 'Jawaban AI terputus sebelum selesai. Coba ulang pertanyaannya.');
                 }
+            } finally {
+                try {
+                    if ($body !== null) { $body->close(); }
+                } finally {
+                    try {
+                        JsaInferenceGuard::release($lock);
+                    } finally {
+                        ignore_user_abort((bool) $previousAbort);
+                    }
+                }
             }
         }, 200, [
             'Content-Type' => 'application/x-ndjson; charset=utf-8',
-            'Cache-Control' => 'no-cache, no-transform',
+            'Cache-Control' => 'private, no-store, no-transform',
             'X-Accel-Buffering' => 'no',
         ]);
     }

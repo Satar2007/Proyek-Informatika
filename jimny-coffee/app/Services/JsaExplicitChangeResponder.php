@@ -31,6 +31,15 @@ final class JsaExplicitChangeResponder
         if (preg_match('/\b(?:stok|restock|laba|hpp|profit|rekomendasi|forecast|prediksi|database|aktual|nyata|total\s+bisnis)\b/iu', $message)) {
             return null;
         }
+        // Currency questions use an anchored grammar: no extra instructions, units, or numbers.
+        if (preg_match('/\bRp\s*\d|\brupiah\b/iu', $message)) {
+            $amount = '([0-9]{1,12}|[0-9]{1,3}(?:\.[0-9]{3}){1,3})';
+            $pattern = '/^(?:jika|misal(?:nya)?|contoh|simulasi|hipotetis)\s*:?\s+(?:(?:omzet|pendapatan|penjualan)\s+)?(?:dari\s+)?Rp\s*'.$amount.'\s+(?:(?:naik|turun|berubah)\s+)?(?:menjadi|ke)\s+Rp\s*'.$amount.'[,.]?\s+berapa\s+(?:persen|persentase)\s*(?:perubahan(?:nya)?|kenaikan(?:nya)?|penurunan(?:nya)?)?\s*\??$/iu';
+            if (!preg_match($pattern, $message, $m)) {
+                return null;
+            }
+            return $this->result((int) str_replace('.', '', $m[1]), (int) str_replace('.', '', $m[2]), 'rupiah');
+        }
         if (preg_match_all('/\d+/u', $message) !== 2) {
             return null;
         }
@@ -60,13 +69,19 @@ final class JsaExplicitChangeResponder
         if (strlen($old) > 8 || strlen($new) > 8) {
             return null;
         }
-        $answer = $this->calculator->explain((int) $old, (int) $new, $unit);
+        return $this->result((int) $old, (int) $new, $unit);
+    }
+
+    private function result(int $old, int $new, string $unit): array
+    {
+        $answer = $this->calculator->explain($old, $new, $unit);
         return [
             'answer' => $answer . ' Ini perhitungan dari angka hipotetis yang Anda berikan, bukan bukti transaksi POS nyata.',
             'source' => 'user_hypothetical',
             'engine' => 'calculator:explicit_change',
             'fallback' => false,
             'calculation_verified' => true,
+            'answer_verified' => true,
             'data_source_verified' => false,
         ];
     }

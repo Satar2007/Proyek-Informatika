@@ -49,9 +49,11 @@ class JsaQwen3LearningTests(unittest.TestCase):
     def test_business_context_does_not_present_unverified_as_real(self):
         ctx=q.read_verified_context(self.ds)
         prompt=q.system_prompt(ctx)
-        self.assertIn('belum terverifikasi',prompt.lower())
-        self.assertIn('2026-11-14',prompt)
-        self.assertNotIn('data transaksi nyata yang terverifikasi',prompt.lower())
+        self.assertIn('jangan menganggap',prompt.lower())
+        self.assertIn('terverifikasi',prompt.lower())
+        self.assertNotIn('2026-11-14',prompt)
+        self.assertNotIn('Kopi Susu',prompt)
+        self.assertEqual(prompt,q.system_prompt())
 
     def test_learning_examples_generated_from_computations(self):
         ctx, train, valid=q.build_examples(self.ds, min_rows=60)
@@ -97,6 +99,23 @@ class JsaQwen3LearningTests(unittest.TestCase):
         self.assertTrue((target/'Modelfile').exists())
         self.assertIn('FROM qwen3:4b-instruct',(target/'Modelfile').read_text(encoding='utf8'))
         self.assertNotIn('ollama_finetuned": true', (target/'manifest.json').read_text(encoding='utf8'))
+
+    def test_model_system_is_independent_of_snapshot_values(self):
+        first=q.read_verified_context(self.ds)
+        second={**first, 'as_of':'2099-01-01', 'last_28_days':987654321,
+                'top_menus_28d':[{'menu_id':999,'name':'UNTRUSTED_MENU_SENTINEL','qty':123}]}
+        self.assertEqual(q.system_prompt(first),q.system_prompt(second))
+        target=self.root/'knowledge'
+        with patch.object(q,'read_verified_context',return_value=second):
+            with patch.object(q.subprocess,'run',return_value=type('Result',(),{'returncode':0})()):
+                result=q.refresh_alias(self.ds,target,apply=True)
+        model=(target/'Modelfile').read_text(encoding='utf8')
+        for value in ('2099-01-01','987654321','UNTRUSTED_MENU_SENTINEL','porsi_28_hari','menu_terlaris_28_hari'):
+            self.assertNotIn(value,model)
+        self.assertEqual(json.loads((target/'context.json').read_text(encoding='utf8')),second)
+        self.assertFalse(result['modelfile_embeds_business_context'])
+        self.assertEqual(result['context_sha256'],q.sha((target/'context.json').read_bytes()))
+        self.assertEqual(result['modelfile_sha256'],q.sha((target/'Modelfile').read_bytes()))
 
     def test_dry_run_does_not_create_files(self):
         target=self.root/'ollama'
