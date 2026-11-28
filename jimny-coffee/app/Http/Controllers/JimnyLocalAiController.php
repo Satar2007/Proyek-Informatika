@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SecurityEvent;
+use App\Support\SecurityEventLogger;
+
 use App\Services\JsaConversationContext;
 use App\Services\JsaInferenceGuard;
 use Illuminate\Http\Request;
@@ -72,7 +75,7 @@ class JimnyLocalAiController extends Controller
                     'date' => $day->toDateString(),
                 ])->header('Cache-Control', 'private, no-store');
             } catch (\Throwable $e) {
-                report($e);
+                SecurityEventLogger::recordAuthenticated(SecurityEvent::AiDataUnavailable, $request);
                 return response()->json([
                     'answer' => 'Data penjualan hari ini gagal dibaca. Nilainya belum dapat dipastikan; tidak boleh diasumsikan Rp0.',
                     'source' => 'unavailable',
@@ -103,7 +106,7 @@ class JimnyLocalAiController extends Controller
                 $facts['intelligence_360'] = app(\App\Services\JimnyIntelligenceService::class)
                     ->contextForQuestion($role, (int) $request->user()->id, $topic);
             } catch (\Throwable $e) {
-                report($e);
+                SecurityEventLogger::recordAuthenticated(SecurityEvent::AiDataUnavailable, $request);
                 $facts['intelligence_360'] = 'Analitik tidak tersedia. Jangan mengarang angka.';
             }
         }
@@ -143,6 +146,7 @@ class JimnyLocalAiController extends Controller
                     $reply = $pos->chat($probeRequest)->getData(true);
                     $facts[$name] = mb_substr((string) ($reply['answer'] ?? ''), 0, 480);
                 } catch (Throwable $ignored) {
+                    SecurityEventLogger::recordAuthenticated(SecurityEvent::AiDataUnavailable, $request);
                     $facts[$name] = 'Data POS tidak tersedia.';
                 }
             }
@@ -183,11 +187,12 @@ class JimnyLocalAiController extends Controller
             try {
                 $lock = JsaInferenceGuard::acquire();
             } catch (Throwable $e) {
-                report($e);
+                SecurityEventLogger::recordAuthenticated(SecurityEvent::AiGuardUnavailable, $request);
                 $emit('error', 'Pengaman AI belum tersedia. Coba lagi nanti.');
                 return;
             }
             if ($lock === null) {
+                SecurityEventLogger::recordAuthenticated(SecurityEvent::AiBusy, $request);
                 $emit('error', 'AI lokal sedang sibuk. Coba lagi beberapa detik.');
                 return;
             }
@@ -257,6 +262,7 @@ class JimnyLocalAiController extends Controller
                         }
                         if (($event['done'] ?? false) === true) {
                             if (($event['done_reason'] ?? null) === 'length') {
+                                SecurityEventLogger::recordAuthenticated(SecurityEvent::AiResponseTruncated, $request);
                                 $emit('error', 'Jawaban mencapai batas panjang. Tanyakan satu hal lebih spesifik.');
                                 return;
                             }
@@ -269,6 +275,7 @@ class JimnyLocalAiController extends Controller
                 $emit('done');
             } catch (Throwable $e) {
                 if (connection_aborted()) { return; }
+                SecurityEventLogger::recordAuthenticated(SecurityEvent::AiResponseFailed, $request);
                 if (!$hasText) {
                     if ($isGreeting) {
                         $fallback = 'Halo! Aku JIMNY, asisten bisnis coffee shop ini. AI lokal sedang tidak bisa diakses; coba lagi sebentar ya.';

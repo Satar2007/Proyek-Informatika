@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SecurityEvent;
+use App\Support\SecurityEventLogger;
+
 use App\Models\Payment;
 use App\Services\PaymentStatusService;
 use Illuminate\Http\JsonResponse;
@@ -26,6 +29,7 @@ class MidtransWebhookController extends Controller
             || $grossAmount === ''
             || $signature === ''
         ) {
+            SecurityEventLogger::record(SecurityEvent::WebhookIncomplete, $request);
             return response()->json([
                 'received' => false,
                 'message' => 'Payload notifikasi tidak lengkap.',
@@ -35,9 +39,7 @@ class MidtransWebhookController extends Controller
         $signatureSecret = (string) config('midtrans.signature_secret_key');
 
         if ($signatureSecret === '') {
-            report(new RuntimeException(
-                'Signature Secret Key Midtrans belum dikonfigurasi.'
-            ));
+            SecurityEventLogger::record(SecurityEvent::WebhookConfigMissing, $request);
 
             return response()->json([
                 'received' => false,
@@ -59,6 +61,7 @@ class MidtransWebhookController extends Controller
                 strtolower($signature)
             )
         ) {
+            SecurityEventLogger::record(SecurityEvent::WebhookInvalidSignature, $request);
             return response()->json([
                 'received' => false,
                 'message' => 'Signature notifikasi tidak valid.',
@@ -71,6 +74,7 @@ class MidtransWebhookController extends Controller
             ->first();
 
         if (!$payment) {
+            SecurityEventLogger::record(SecurityEvent::WebhookRejected, $request);
             return response()->json([
                 'received' => false,
                 'message' => 'Pembayaran tidak ditemukan.',
@@ -88,14 +92,14 @@ class MidtransWebhookController extends Controller
                 'status' => $status,
             ]);
         } catch (RuntimeException $e) {
-            report($e);
+            SecurityEventLogger::record(SecurityEvent::WebhookRejected, $request);
 
             return response()->json([
                 'received' => false,
                 'message' => 'Notifikasi tidak dapat diterapkan.',
             ], 422);
         } catch (Throwable $e) {
-            report($e);
+            SecurityEventLogger::record(SecurityEvent::WebhookFailed, $request);
 
             return response()->json([
                 'received' => false,

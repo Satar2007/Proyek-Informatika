@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Support\SecurityEvent;
+use App\Support\SecurityEventLogger;
+
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Support\Facades\Cache;
@@ -46,7 +49,7 @@ final class JsaInferenceGuard
             // Owner-aware release: never force-release another request's lease.
             $lock->release();
         } catch (Throwable $e) {
-            report($e); // The finite lease also permits recovery after worker failure.
+            SecurityEventLogger::record(SecurityEvent::AiGuardReleaseFailed); // The finite lease also permits recovery after worker failure.
         }
     }
 }

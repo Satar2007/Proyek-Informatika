@@ -1,5 +1,8 @@
 <?php
 namespace App\Http\Controllers;
+
+use App\Support\SecurityEvent;
+use App\Support\SecurityEventLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use App\Services\JimnyOwnerV20Service;
@@ -35,7 +38,7 @@ class JimnyOwnerV20Controller extends Controller
             try {
                 $facts = app(JimnySimulationLabService::class)->factsForAi((string) $text);
             } catch (\Throwable $e) {
-                report($e);
+                SecurityEventLogger::recordAuthenticated(SecurityEvent::AiDataUnavailable, $r);
                 return response()->json([
                     'answer' => 'SIMULASI: Dataset sintetis belum tersedia. Tidak ada fallback ke POS.',
                     'source' => 'unavailable', 'mode' => 'simulation',
@@ -60,7 +63,7 @@ class JimnyOwnerV20Controller extends Controller
                 try {
                     $result = $comparison->respond($service->snapshot($days, $h));
                 } catch (\Throwable $e) {
-                    report($e);
+                    SecurityEventLogger::recordAuthenticated(SecurityEvent::AiDataUnavailable, $r);
                     $result = $comparison->respond([]);
                 }
                 return response()->json($result)->header('Cache-Control', 'private, no-store');
@@ -84,11 +87,12 @@ class JimnyOwnerV20Controller extends Controller
         try {
             $lock = JsaInferenceGuard::acquire();
         } catch (\Throwable $e) {
-            report($e);
+            SecurityEventLogger::recordAuthenticated(SecurityEvent::AiGuardUnavailable, $r);
             return response()->json(['message' => 'Pengaman AI belum tersedia.', 'code' => 'ai_guard_unavailable'], 503)
                 ->header('Cache-Control', 'private, no-store');
         }
         if ($lock === null) {
+            SecurityEventLogger::recordAuthenticated(SecurityEvent::AiBusy, $r);
             return response()->json(['message' => 'AI lokal sedang sibuk. Coba lagi beberapa detik.', 'code' => 'ai_busy'], 429)
                 ->header('Retry-After', (string) JsaInferenceGuard::RETRY_SECONDS)
                 ->header('Cache-Control', 'private, no-store');
@@ -124,7 +128,10 @@ class JimnyOwnerV20Controller extends Controller
                 }
             }
             if($answer==='')throw new \RuntimeException('Empty answer');
-            if($response->json('done_reason')==='length')$answer.="\nJawaban mencapai batas panjang. Tanyakan satu hal lebih spesifik.";
+            if($response->json('done_reason')==='length') {
+                SecurityEventLogger::recordAuthenticated(SecurityEvent::AiResponseTruncated, $r);
+                $answer.="\nJawaban mencapai batas panjang. Tanyakan satu hal lebih spesifik.";
+            }
             return response()->json([
                 'answer' => $simulation ? 'SIMULASI: ' . $answer : $answer,
                 'source' => $source,
@@ -133,7 +140,7 @@ class JimnyOwnerV20Controller extends Controller
                 'engine' => 'ollama:jimny-qwen3:adaptive',
                 'fallback' => false,
             ])->header('Cache-Control', 'private, no-store');
-        }catch(\Throwable $e){report($e);return response()->json([
+        }catch(\Throwable $e){SecurityEventLogger::recordAuthenticated(SecurityEvent::AiResponseFailed, $r);return response()->json([
                 'answer' => ($simulation ? "SIMULASI: AI lokal belum tersedia. " : "AI lokal belum tersedia. Ringkasan otomatis POS:\n") . $fallback,
                 'source' => $source,
                 'mode' => $mode,
