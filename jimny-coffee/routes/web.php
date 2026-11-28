@@ -39,9 +39,9 @@ Route::post(
 Route::middleware(['auth', 'role:kasir,admin,owner'])->group(function () {
 
     // Smart Assistant: bantuan kontekstual untuk semua role tanpa menambah menu baru
-    Route::get('/smart-assistant/insights', [SmartAssistantController::class, 'insights'])->name('smart-assistant.insights');
-    Route::post('/smart-assistant/chat', [SmartAssistantController::class, 'chat'])->name('smart-assistant.chat');
-    Route::post('/smart-assistant/ai-chat', [\App\Http\Controllers\JimnyLocalAiController::class, 'chat'])->middleware('throttle:12,1')->name('smart-assistant.ai-chat');
+    Route::get('/smart-assistant/insights', [SmartAssistantController::class, 'insights'])->middleware('throttle:jimny-jsa-insights')->name('smart-assistant.insights');
+    Route::post('/smart-assistant/chat', [SmartAssistantController::class, 'chat'])->middleware('throttle:jimny-jsa-chat')->name('smart-assistant.chat');
+    Route::post('/smart-assistant/ai-chat', [\App\Http\Controllers\JimnyLocalAiController::class, 'chat'])->middleware('throttle:jimny-jsa-ai')->name('smart-assistant.ai-chat');
 
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -65,12 +65,12 @@ Route::middleware(['auth', 'role:kasir,admin'])->group(function () {
 
     // Kasir POS
     Route::get('/kasir', [KasirController::class, 'index'])->name('kasir.index');
-    Route::post('/kasir/checkout', [KasirController::class, 'checkout'])->name('kasir.checkout');
+    Route::post('/kasir/checkout', [KasirController::class, 'checkout'])->middleware('throttle:jimny-checkout')->name('kasir.checkout');
 
     // Payment
     Route::get('/payment/struk/{id}', [PaymentController::class, 'struk'])->name('payment.struk');
-    Route::post('/payment/check/{id}', [PaymentController::class, 'check'])->middleware('throttle:60,1')->name('payment.check');
-    Route::post('/payment/token/{id}', [PaymentController::class, 'token'])->middleware('throttle:10,1')->name('payment.token');
+    Route::post('/payment/check/{id}', [PaymentController::class, 'check'])->middleware('throttle:jimny-payment-check')->name('payment.check');
+    Route::post('/payment/token/{id}', [PaymentController::class, 'token'])->middleware('throttle:jimny-payment-token')->name('payment.token');
     Route::get('/payment/{id}', [PaymentController::class, 'show'])->name('payment.show');
     Route::post('/payment/success/{id}', [PaymentController::class, 'success'])->name('payment.success');
 
@@ -158,6 +158,7 @@ Route::middleware('auth')
         '/smart-assistant/analytics',
         [SmartAssistantController::class, 'analytics']
     )
+    ->middleware('throttle:jimny-jsa-analytics')
     ->name('smart-assistant.analytics');
 
 /*
@@ -172,21 +173,22 @@ Route::middleware('auth')
         '/smart-assistant/decisions',
         [SmartAssistantController::class, 'decisions']
     )
+    ->middleware('throttle:jimny-jsa-decisions')
     ->name('smart-assistant.decisions');
 
 // JIMNY_INTELLIGENCE_360: read-only Owner/Admin forecasting endpoint.
 \Illuminate\Support\Facades\Route::middleware(['auth','role:admin,owner'])
     ->get('/smart-assistant/intelligence-360', [\App\Http\Controllers\JimnyIntelligenceController::class, 'dashboard'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:jimny-jsa-intelligence')
     ->name('smart-assistant.intelligence-360');
 
 // JIMNY_SIMULATION_V19: data sintetis saja, tidak membaca transaksi atau stok POS.
 \Illuminate\Support\Facades\Route::middleware(['auth','role:admin,owner'])
     ->get('/smart-assistant/simulation-v19', [\App\Http\Controllers\JimnySimulationLabController::class, 'show'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:jimny-jsa-simulation')
     ->name('smart-assistant.simulation-v19');
 
 // JIMNY_OWNER_V20: same JSA panel, read-only business data.
 \Illuminate\Support\Facades\Route::middleware(['auth','role:admin,owner'])
     ->get('/smart-assistant/owner-v20', [\App\Http\Controllers\JimnyOwnerV20Controller::class, 'data'])
-    ->middleware('throttle:60,1')->name('smart-assistant.owner-v20');
+    ->middleware('throttle:jimny-jsa-owner')->name('smart-assistant.owner-v20');
