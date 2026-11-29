@@ -15,13 +15,19 @@ class AdminController extends Controller
     {
         $totalTransaksi = Transaction::where('status', 'success')->where('payment_status', 'paid')->count();
 
+        $today = today();
+        $tomorrow = $today->copy()->addDay();
+        $monthStart = $today->copy()->startOfMonth();
+        $nextMonth = $monthStart->copy()->addMonth();
+
         $omzetHarian = Transaction::where('status', 'success')->where('payment_status', 'paid')
-            ->whereDate('created_at', today())
+            ->where('created_at', '>=', $today)
+            ->where('created_at', '<', $tomorrow)
             ->sum('grand_total');
 
         $omzetBulanan = Transaction::where('status', 'success')->where('payment_status', 'paid')
-            ->whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year)
+            ->where('created_at', '>=', $monthStart)
+            ->where('created_at', '<', $nextMonth)
             ->sum('grand_total');
 
         $totalKasir = User::where('role', 'kasir')->count();
