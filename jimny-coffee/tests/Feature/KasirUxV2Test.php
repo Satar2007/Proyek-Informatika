@@ -44,10 +44,13 @@ class KasirUxV2Test extends TestCase
             ->assertOk()
             ->assertSee('x-ref="customerNameInput"', false)
             ->assertSee('x-ref="menuSearch"', false)
-            ->assertSee(':disabled="item.qty >= item.stok"', false)
-            ->assertSee('Cetak Struk')
-            ->assertSee('Pesanan Baru')
-            ->assertSee('startNewOrder()', false);
+            ->assertSee(':disabled="increaseDisabled"', false)
+            ->assertSee('data-product-name="UX Latte Test"', false)
+            ->assertSee('data-product-stock="2"', false)
+            ->assertSee('data-checkout=', false)
+            ->assertSee('x-data="jimnyPos"', false)
+            ->assertSee('@click="checkoutCash"', false)
+            ->assertSee('@click="checkoutQris"', false);
     }
 
     public function test_sold_out_menu_is_disabled_and_clearly_labelled(): void

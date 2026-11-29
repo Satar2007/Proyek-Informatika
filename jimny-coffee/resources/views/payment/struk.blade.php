@@ -181,7 +181,7 @@
     </style>
 </head>
 
-<body>
+<body data-jimny-auto-print>
     @php
         $transaction = $payment->transaction;
         $paidAt = $payment->paid_at ?? $transaction?->paid_at ?? $payment->created_at;
@@ -308,7 +308,7 @@
 
     {{-- Tombol Print --}}
     <div class="center no-print">
-        <button onclick="window.print()" class="btn btn-print">
+        <button type="button" data-jimny-print class="btn btn-print">
             Cetak Struk
         </button>
 
@@ -317,12 +317,6 @@
         </a>
     </div>
 
-    <script>
-        window.onload = function () {
-            setTimeout(() => {
-                window.print();
-            }, 500);
-        };
-    </script>
+    <script src="{{ asset('js/jimny-csp-actions.js') }}?v=1" defer></script>
 </body>
 </html>

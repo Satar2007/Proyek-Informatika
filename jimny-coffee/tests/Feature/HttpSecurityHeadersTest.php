@@ -18,6 +18,7 @@ class HttpSecurityHeadersTest extends TestCase
         config([
             'session.driver' => 'array',
             'security_headers.csp_report_only' => true,
+            'security_headers.csp_enforce' => false,
             'security_headers.hsts_enabled' => false,
             'app.debug' => false,
         ]);
@@ -43,7 +44,39 @@ class HttpSecurityHeadersTest extends TestCase
         $this->assertStringContainsString("frame-ancestors 'self'", $policy);
         $this->assertStringContainsString('https://app.sandbox.midtrans.com', $policy);
         $this->assertStringContainsString('https://app.midtrans.com', $policy);
+        $this->assertStringNotContainsString('cdn.jsdelivr.net', $policy);
+        $response->assertDontSee('cdn.jsdelivr.net/npm/sweetalert2', false);
         $this->assertStringNotContainsString("'unsafe-eval'", $policy);
+    }
+
+    public function test_report_only_nonce_matches_rendered_script_and_changes_per_request(): void
+    {
+        Route::get('/__test-csp-nonce', fn () => \Illuminate\Support\Facades\Blade::render(
+            '<script nonce="{{ request()->attributes->get(\'jimny.csp_nonce\') }}">void 0;</script>'
+        ));
+
+        $nonces = [];
+        for ($i = 0; $i < 2; $i++) {
+            $response = $this->get('/__test-csp-nonce')->assertOk();
+            $response->assertHeaderMissing('Content-Security-Policy');
+            $policy = $response->headers->get('Content-Security-Policy-Report-Only');
+            $this->assertSame(1, preg_match("/'nonce-([A-Za-z0-9+\\/]{43}=)'/", $policy, $matches));
+            $this->assertSame(32, strlen(base64_decode($matches[1], true)));
+            $response->assertSee('nonce="'.$matches[1].'"', false);
+            $this->assertStringNotContainsString("'unsafe-eval'", $policy);
+            $this->assertStringNotContainsString("'unsafe-inline'", explode(';', strstr($policy, 'script-src'), 2)[0]);
+            $nonces[] = $matches[1];
+        }
+
+        $this->assertNotSame($nonces[0], $nonces[1]);
+    }
+
+    public function test_static_header_application_does_not_invent_nonce_after_render(): void
+    {
+        $response = SecurityHeaders::apply(Request::create('http://localhost'), new Response());
+        $policy = $response->headers->get('Content-Security-Policy-Report-Only');
+        $this->assertStringNotContainsString("'nonce-", $policy);
+        $this->assertFalse($response->headers->has('Content-Security-Policy'));
     }
 
     public function test_redirect_keeps_location_and_baseline_headers(): void
@@ -72,6 +105,64 @@ class HttpSecurityHeadersTest extends TestCase
         $this->assertBaseline($response);
         $response->assertHeaderMissing('Content-Security-Policy-Report-Only')
             ->assertHeaderMissing('Content-Security-Policy');
+    }
+
+    public function test_enforcement_opt_in_takes_precedence_and_matches_request_nonce(): void
+    {
+        config(['security_headers.csp_enforce' => true]);
+        Route::get('/__test-csp-enforced', fn () => \Illuminate\Support\Facades\Blade::render(
+            '<script nonce="{{ request()->attributes->get(\'jimny.csp_nonce\') }}">void 0;</script>'
+        ));
+
+        $nonces = [];
+        foreach ([true, false] as $reportOnly) {
+            config(['security_headers.csp_report_only' => $reportOnly]);
+            $response = $this->get('/__test-csp-enforced')->assertOk();
+            $this->assertBaseline($response);
+            $response->assertHeaderMissing('Content-Security-Policy-Report-Only');
+            $policy = $response->headers->get('Content-Security-Policy');
+            $this->assertIsString($policy);
+            $this->assertSame(1, preg_match("/'nonce-([A-Za-z0-9+\\/]{43}=)'/", $policy, $matches));
+            $this->assertSame(32, strlen(base64_decode($matches[1], true)));
+            $response->assertSee('nonce="'.$matches[1].'"', false);
+            $script = explode(';', strstr($policy, 'script-src'), 2)[0];
+            $this->assertStringNotContainsString("'unsafe-eval'", $script);
+            $this->assertStringNotContainsString("'unsafe-inline'", $script);
+            $this->assertStringNotContainsString('cdn.jsdelivr.net', $policy);
+            $nonces[] = $matches[1];
+        }
+        $this->assertNotSame($nonces[0], $nonces[1]);
+    }
+
+    public function test_enforcement_applies_to_redirect_and_exception_responses(): void
+    {
+        config(['security_headers.csp_enforce' => true]);
+        Route::get('/__test-csp-enforced-error', fn () => abort(500));
+        $responses = [
+            $this->get('/')->assertRedirect(route('login')),
+            $this->get('/__test-csp-enforced-missing')->assertNotFound(),
+            $this->getJson('/__test-csp-enforced-error')->assertStatus(500),
+            $this->getJson('/smart-assistant/insights')->assertUnauthorized(),
+        ];
+        foreach ($responses as $response) {
+            $this->assertBaseline($response);
+            $response->assertHeader('Content-Security-Policy')
+                ->assertHeaderMissing('Content-Security-Policy-Report-Only');
+        }
+    }
+
+    public function test_enforced_static_headers_preserve_explicit_policy_and_do_not_invent_nonce(): void
+    {
+        config(['security_headers.csp_enforce' => true]);
+        $request = Request::create('http://localhost');
+        $response = SecurityHeaders::apply($request, new Response());
+        $this->assertStringNotContainsString("'nonce-", $response->headers->get('Content-Security-Policy'));
+        $this->assertFalse($response->headers->has('Content-Security-Policy-Report-Only'));
+        $explicit = SecurityHeaders::apply($request, new Response('', 200, [
+            'Content-Security-Policy' => "default-src 'none'",
+        ]));
+        $this->assertSame("default-src 'none'", $explicit->headers->get('Content-Security-Policy'));
+        $this->assertFalse($explicit->headers->has('Content-Security-Policy-Report-Only'));
     }
 
     public function test_hsts_requires_explicit_opt_in_production_and_https(): void

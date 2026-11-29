@@ -4,21 +4,19 @@ const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const vm=require('node:vm');
 
-// Exercise the actual Blade component method, without a live server or database.
+// Exercise the actual registered module without a live server or database.
 const blade=readFileSync(join(__dirname,'../../resources/views/components/smart-assistant.blade.php'),'utf8');
-const start=blade.indexOf('async ask(text){');
-const end=blade.indexOf('\n        scroll(){',start);
-assert.ok(start>=0 && end>start);
-const method=blade.slice(start,end).trim().replace(/,$/,'').replace("{{ route('smart-assistant.ai-chat') }}",'/smart-assistant/ai-chat');
+const source=readFileSync(join(__dirname,'../../resources/js/jimny-smart-assistant.js'),'utf8');
+const moduleSource=source.replace('export function registerSmartAssistantComponents','function registerSmartAssistantComponents');
 const line=(type,text='')=>JSON.stringify({type,text})+'\n';
 const ndjson=(...events)=>new Response(events.join(''),{headers:{'Content-Type':'application/x-ndjson; charset=utf-8'}});
 const json=(data)=>new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});
 async function run(response){
     const context=vm.createContext({AbortController,TextDecoder,TextEncoder,setTimeout,clearTimeout,
         window:{},document:{querySelector:()=>({content:'test-token'})},fetch:async()=>response});
-    const ask=vm.runInContext('({'+method+'}).ask',context);
-    const state={messages:[],input:'',loading:false,streamingReply:false,canAnalytics:true,scroll(){}};
-    await ask.call(state,'Pertanyaan uji');
+    const state=vm.runInContext(moduleSource+'\ncreateSmartAssistant()',context);
+    state.canAnalytics=true; state.routes={chat:'/smart-assistant/ai-chat'}; state.scroll=()=>{};
+    await state.ask('Pertanyaan uji');
     assert.equal(state.loading,false);
     assert.equal(state.streamingReply,false);
     assert.equal(state.messages.length,2);
@@ -97,4 +95,63 @@ test('non-stream browser fallback uses the same terminal rules',async()=>{
     assert.equal((await run(legacy)).state.aiStatus,'local');
     legacy.text=async()=>line('delta','incomplete');
     assert.equal((await run(legacy)).state.aiStatus,'error');
+});
+
+test('named JSA and QRIS providers register before Alpine starts and Blade uses literal bindings',()=>{
+    const entry=readFileSync(join(__dirname,'../../resources/js/app.js'),'utf8');
+    for(const name of ['registerSmartAssistantComponents','registerQrisComponents']) assert.ok(entry.indexOf(name+'(Alpine)')<entry.indexOf('Alpine.start()') && entry.includes(name+'(Alpine)'));
+    const qris=readFileSync(join(__dirname,'../../resources/views/payment/qris.blade.php'),'utf8');
+    for(const [html,provider] of [[blade,'jimnySmartAssistant'],[qris,'jimnyQris']]){
+        assert.ok(html.includes('x-data="'+provider+'"'));
+        assert.doesNotMatch(html,/<script\s+nonce=/);
+        assert.doesNotMatch(html,/\bx-init=/);
+        for(const m of html.matchAll(/\s(?:x-(?:data|show|text|model)|@[\w.-]+|:[\w.-]+)="([^"]+)"/g)) assert.match(m[1],/^[\w.]+$/);
+    }
+    assert.match(blade,/data-chat-url="\{\{ route\('smart-assistant.ai-chat'\) \}\}"/);
+    assert.match(qris,/data-transaction-code="\{\{ \$payment->transaction->kode_transaksi \}\}"/);
+});
+
+test('JSA getters and named actions preserve role presentation, input and question text',async()=>{
+    const providers={};
+    vm.runInNewContext(moduleSource+'\nregisterSmartAssistantComponents(Alpine)',{Alpine:{data:(name,factory)=>providers[name]=factory}});
+    const s=providers.jimnySmartAssistant();
+    assert.equal(s.cashierMode,true); assert.equal(s.sendDisabled,true);
+    s.input='Uji'; s.insights=['a','b','c']; assert.equal(s.sendDisabled,false); assert.equal(s.hasMoreInsights,true);
+    assert.equal(s.cashierInsights,true); s.canAnalytics=true; assert.equal(s.cashierInsights,false);
+    s.toggleInsights(); assert.equal(s.insightsToggleLabel,'Ringkas insight'); assert.equal(s.insightsExpanded,'true');
+    const calls=[]; s.ask=async text=>calls.push(text); s.setActiveTab=tab=>s.activeTab=tab;
+    await s.askStock(); await s.submitQuestion(); s.selectAnalytics();
+    assert.deepEqual(calls,['Stok apa yang perlu direstock?','Uji']); assert.equal(s.analyticsSelected,'true');
+    const row=providers.jimnySmartMessage(); row.message={role:'user'}; assert.equal(row.messageRowClass,'is-user'); row.message.role='bot'; assert.equal(row.messageBubbleClass,'smart-bot');
+    const insight=providers.jimnySmartInsight(); insight.index=2; insight.showAllInsights=false; assert.equal(insight.insightShown,false); insight.showAllInsights=true; assert.equal(insight.insightShown,true);
+});
+
+function qrisMock({data={},reply={status:'paid',success:true},confirmed=true}={}){
+    const source=readFileSync(join(__dirname,'../../resources/js/jimny-qris-components.js'),'utf8').replace('export function registerQrisComponents','function registerQrisComponents');
+    const timers=new Map(), calls=[], dialogs=[]; let next=0;
+    const window={location:{href:''}};
+    const context={window,document:{querySelector:()=>({content:'test-token'})},
+        Swal:{fire:async options=>{dialogs.push(options);return {isConfirmed:confirmed};}},
+        fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>reply};},
+        setInterval:(fn,ms)=>{timers.set(++next,{fn,ms});return next;},clearInterval:id=>timers.delete(id),console};
+    const state=vm.runInNewContext(source+'\ncreateQris()',context);
+    state.$el={dataset:{paymentId:'7',transactionId:'11',expiredAt:new Date(Date.now()+60000).toISOString(),transactionCode:'<img src=x onerror=alert(1)>',totalLabel:'12.000',...data}};
+    state.init();return {state,timers,calls,dialogs,window};
+}
+test('QRIS initializes timers once, fails closed for invalid identifiers and cleans up on destruction',()=>{
+    const {state,timers}=qrisMock();assert.equal(timers.size,2);state.init();assert.equal(timers.size,2);state.destroy();assert.equal(timers.size,0);
+    const bad=qrisMock({data:{paymentId:'x'}});assert.equal(bad.state.status,'failed');assert.equal(bad.state.confirmDisabled,true);assert.equal(bad.timers.size,0);
+});
+test('QRIS polling preserves CSRF, status and receipt navigation',async()=>{
+    const {state,timers,calls,window}=qrisMock();const poll=[...timers.values()].find(t=>t.ms===3000);
+    await poll.fn();assert.equal(calls[0].url,'/payment/check/7');assert.equal(calls[0].options.headers['X-CSRF-TOKEN'],'test-token');assert.equal(state.status,'paid');assert.equal(timers.size,0);assert.equal(window.location.href,'/payment/struk/7');
+});
+test('QRIS confirmation escapes transaction text and cancellation does not issue a request',async()=>{
+    const {state,calls,dialogs}=qrisMock({confirmed:false});await state.konfirmasiBayar();await state.batalkanTransaksi();
+    assert.equal(calls.length,0);for(const d of dialogs){assert.ok(d.html.includes('&lt;img src=x onerror=alert(1)&gt;'));assert.ok(!d.html.includes('<img'));}
+});
+test('QRIS confirmed payment and cancellation preserve POST routes and terminal state',async()=>{
+    for(const [method,url,status] of [['konfirmasiBayar','/payment/success/7','paid'],['batalkanTransaksi','/transaksi/11/cancel','cancelled']]){
+        const {state,calls,timers}=qrisMock();await state[method]();assert.equal(calls.length,1);assert.equal(calls[0].url,url);assert.equal(calls[0].options.method,'POST');assert.equal(calls[0].options.headers['X-CSRF-TOKEN'],'test-token');assert.equal(state.status,status);assert.equal(timers.size,0);
+    }
 });

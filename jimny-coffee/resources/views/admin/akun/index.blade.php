@@ -157,7 +157,7 @@
 
                     <tbody class="divide-y divide-[#E8D8C7]">
                         @forelse($users as $user)
-                            <tr class="transition hover:bg-[#FFFDF9]" x-data="{ edit: false }">
+                            <tr class="transition hover:bg-[#FFFDF9]" x-data="jimnyAccountEditor">
                                 {{-- Nama + Edit Form --}}
                                 <td class="px-6 py-4 align-top">
                                     <div x-show="!edit" class="flex items-center gap-3">
@@ -204,7 +204,7 @@
                                                     Simpan
                                                 </button>
 
-                                                <button type="button" @click="edit = false"
+                                                <button type="button" @click="cancelEdit"
                                                     class="rounded-xl border border-[#D9B08C] bg-white px-4 py-2 text-xs font-black text-[#7B4B2A] transition hover:bg-[#F8F5F0] hover:text-[#4B2E1F]">
                                                     Batal
                                                 </button>
@@ -240,14 +240,14 @@
                                 {{-- Aksi --}}
                                 <td class="px-6 py-4 align-top" x-show="!edit">
                                     <div class="flex justify-end gap-2">
-                                        <button @click="edit = true"
+                                        <button @click="beginEdit"
                                             class="rounded-xl bg-[#7B4B2A] px-4 py-2 text-xs font-black text-white transition hover:bg-[#4B2E1F]">
                                             Edit
                                         </button>
 
                                         @if($user->id !== auth()->id())
                                             <form action="{{ route('admin.akun.destroy', $user->id) }}" method="POST"
-                                                onsubmit="return confirm('Yakin hapus akun ini?')">
+                                                data-jimny-confirm="Yakin hapus akun ini?">
                                                 @csrf
                                                 @method('DELETE')
 

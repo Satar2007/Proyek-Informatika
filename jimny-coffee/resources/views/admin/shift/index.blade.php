@@ -294,7 +294,7 @@
                                     <div class="flex justify-end">
                                         <form action="{{ route('admin.shift.destroy', $shift->id) }}"
                                             method="POST"
-                                            onsubmit="return confirm('Yakin hapus shift ini?')">
+                                            data-jimny-confirm="Yakin hapus shift ini?">
                                             @csrf
                                             @method('DELETE')
 
