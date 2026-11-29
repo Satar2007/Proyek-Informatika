@@ -1,8 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="space-y-6" x-data="{ stokModal: false, stokMode: 'tambah', stokMenuId: null, stokMenuName: '' }"
-    @open-stok-modal.window="stokModal = true; stokMode = $event.detail.mode; stokMenuId = $event.detail.id; stokMenuName = $event.detail.name">
+<div class="space-y-6" x-data="jimnyStockModal">
     {{-- Header --}}
     <div class="page-lead flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
@@ -328,13 +327,19 @@
                             <td class="px-6 py-4">
                                 <div class="flex flex-wrap justify-end gap-2">
                                     <button type="button"
-                                        @click="$dispatch('open-stok-modal', { mode: 'tambah', id: {{ $menu->id }}, name: @js($menu->nama_menu) })"
+                                        data-stock-mode="tambah"
+                                        data-stock-name="{{ $menu->nama_menu }}"
+                                        data-stock-action="{{ route('admin.menu.tambah-stok', $menu->id) }}"
+                                        @click="openStockModal"
                                         class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white transition hover:bg-emerald-700">
                                         + Stok
                                     </button>
 
                                     <button type="button"
-                                        @click="$dispatch('open-stok-modal', { mode: 'kurangi', id: {{ $menu->id }}, name: @js($menu->nama_menu) })"
+                                        data-stock-mode="kurangi"
+                                        data-stock-name="{{ $menu->nama_menu }}"
+                                        data-stock-action="{{ route('admin.menu.kurangi-stok', $menu->id) }}"
+                                        @click="openStockModal"
                                         class="rounded-xl bg-orange-600 px-3 py-2 text-xs font-black text-white transition hover:bg-orange-700">
                                         - Stok
                                     </button>
@@ -346,7 +351,7 @@
 
                                     <form action="{{ route('admin.menu.destroy', $menu->id) }}"
                                         method="POST"
-                                        onsubmit="return confirm('Yakin ingin menghapus menu ini?')">
+                                        data-jimny-confirm="Yakin ingin menghapus menu ini?">
                                         @csrf
                                         @method('DELETE')
 
@@ -389,20 +394,19 @@
     {{-- Modal Tambah/Kurangi Stok --}}
     <div x-cloak x-show="stokModal" x-transition.opacity.duration.150ms
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-        @click.self="stokModal = false">
+        @click.self="closeStockModal">
 
         <div class="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl">
             <h3 class="text-lg font-black text-[#4B2E1F]">
-                <span x-show="stokMode === 'tambah'">Tambah Stok</span>
-                <span x-show="stokMode === 'kurangi'">Kurangi Stok</span>
+                <span x-show="isStockAdd">Tambah Stok</span>
+                <span x-show="isStockSubtract">Kurangi Stok</span>
             </h3>
 
             <p class="mt-1 text-sm font-semibold text-[#7B4B2A]/75" x-text="stokMenuName"></p>
 
             <form method="POST" class="mt-4 space-y-4"
-                :action="stokMode === 'tambah'
-                    ? '{{ url('admin/menu') }}/' + stokMenuId + '/tambah-stok'
-                    : '{{ url('admin/menu') }}/' + stokMenuId + '/kurangi-stok'">
+                :action="stockAction"
+                @submit="guardStockSubmit">
                 @csrf
 
                 <div>
@@ -423,11 +427,11 @@
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" @click="stokModal = false"
+                    <button type="button" @click="closeStockModal"
                         class="rounded-2xl border border-[#D9B08C] bg-white px-4 py-2 text-sm font-black text-[#7B4B2A] transition hover:bg-[#F8F5F0]">
                         Batal
                     </button>
-                    <button type="submit"
+                    <button type="submit" :disabled="stockSubmitDisabled"
                         class="rounded-2xl bg-[#7B4B2A] px-4 py-2 text-sm font-black text-white transition hover:bg-[#4B2E1F]">
                         Simpan
                     </button>

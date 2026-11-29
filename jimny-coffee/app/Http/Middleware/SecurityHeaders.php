@@ -10,6 +10,10 @@ class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // Request-local nonce: generated before any Blade view is rendered.
+        // Never persist it in the session or share it across requests.
+        $request->attributes->set('jimny.csp_nonce', base64_encode(random_bytes(32)));
+
         return self::apply($request, $next($request));
     }
 
@@ -23,15 +27,22 @@ class SecurityHeaders
             'Permissions-Policy' => 'microphone=(), usb=(), magnetometer=()',
         ];
 
-        if (config('security_headers.csp_report_only') === true) {
-            // Candidate policy, not enforced. Inline scripts and eval intentionally
-            // remain disallowed in the candidate so legacy usage can be identified.
-            $headers['Content-Security-Policy-Report-Only'] = implode('; ', [
+        $enforce = config('security_headers.csp_enforce', false) === true;
+        if ($enforce || config('security_headers.csp_report_only') === true) {
+            // Enforcement is explicit; the existing report-only default is unchanged.
+            // Only explicitly marked script blocks receive a nonce.
+            // Inline event handlers and dynamic evaluation remain disallowed.
+            $nonce = $request->attributes->get('jimny.csp_nonce');
+            $scriptNonce = is_string($nonce) && preg_match('/\\A[A-Za-z0-9+\\/]{43}=\\z/', $nonce)
+                ? " 'nonce-{$nonce}'"
+                : '';
+            $header = $enforce ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only';
+            $headers[$header] = implode('; ', [
                 "default-src 'self'",
                 "base-uri 'self'",
                 "object-src 'none'",
                 "frame-ancestors 'self'",
-                "script-src 'self' https://cdn.jsdelivr.net https://app.midtrans.com https://app.sandbox.midtrans.com",
+                "script-src 'self' https://app.midtrans.com https://app.sandbox.midtrans.com".$scriptNonce,
                 "style-src 'self' 'unsafe-inline'",
                 "img-src 'self' data: blob:",
                 "font-src 'self' data:",

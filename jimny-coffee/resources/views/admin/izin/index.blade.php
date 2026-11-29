@@ -210,7 +210,7 @@
                                         <div class="flex flex-wrap justify-end gap-2">
                                             <form action="{{ route('admin.izin.approve', $req->id) }}"
                                                 method="POST"
-                                                onsubmit="return confirm('Setujui izin ini?')">
+                                                data-jimny-confirm="Setujui izin ini?">
                                                 @csrf
 
                                                 <button type="submit"
@@ -221,7 +221,7 @@
 
                                             <form action="{{ route('admin.izin.reject', $req->id) }}"
                                                 method="POST"
-                                                onsubmit="return confirm('Tolak izin ini?')">
+                                                data-jimny-confirm="Tolak izin ini?">
                                                 @csrf
 
                                                 <button type="submit"

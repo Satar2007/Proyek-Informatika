@@ -22,7 +22,7 @@
     $statusContext = $statusLabels[$filters['status']] ?? ucfirst($filters['status']);
 @endphp
 
-<div class="report-page" x-data="{ metric: 'total' }">
+<div class="report-page" x-data="jimnyReportMetric">
     <header class="page-heading">
         <div>
             <span class="eyebrow">LAPORAN & ANALISIS</span>
@@ -37,7 +37,7 @@
             <a class="soft-button" href="{{ route('laporan.export', $exportParams) }}" download>
                 Export CSV (Excel)
             </a>
-            <button class="soft-button" type="button" onclick="window.print()">
+            <button class="soft-button" type="button" data-jimny-print>
                 Cetak / Simpan PDF
             </button>
         </div>
@@ -198,8 +198,8 @@
             </div>
 
             <div class="segmented no-print" role="group" aria-label="Metrik grafik">
-                <button @click="metric = 'total'" :aria-pressed="metric === 'total'">{{ $valueLabel }}</button>
-                <button @click="metric = 'count'" :aria-pressed="metric === 'count'">Transaksi</button>
+                <button @click="showTotal" :aria-pressed="isTotal">{{ $valueLabel }}</button>
+                <button @click="showCount" :aria-pressed="isCount">Transaksi</button>
             </div>
         </div>
 
@@ -214,7 +214,7 @@
             @endphp
 
             <div
-                x-show="metric === '{{ $key }}'"
+                x-show="{{ $key === 'count' ? 'isCount' : 'isTotal' }}"
                 @if($key === 'count') x-cloak @endif
                 class="chart-scroll"
             >

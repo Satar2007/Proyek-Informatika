@@ -10,6 +10,7 @@
     <script src="{{ asset('js/jimny-theme-v11.js') }}?v=11.1"></script>
     <script src="{{ asset('js/jimny-theme-motion-v12.js') }}?v=12.0" defer></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script src="{{ asset('js/jimny-csp-actions.js') }}?v=1" defer></script>
 
     <style>
         :root {
@@ -125,7 +126,7 @@
 
     <a href="#main-content" class="skip-link">Langsung ke konten</a>
 
-    <div class="app-main-shell" x-data="{ mobileOpen: false }" @keydown.escape.window="mobileOpen = false">
+    <div class="app-main-shell" x-data="jimnySidebar" @keydown.escape.window="closeSidebar">
         {{-- Sidebar --}}
         <aside class="app-sidebar" :class="{ 'is-open': mobileOpen }" aria-label="Navigasi utama">
             <div class="sidebar-inner">
@@ -147,43 +148,43 @@
                         <div class="sidebar-section">Navigasi</div>
 
                         @if(auth()->user()->role === 'admin')
-                            <a href="{{ route('admin.dashboard') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif><span>Dashboard</span></a>
-                            <a href="{{ route('kasir.index') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('kasir.index') ? 'active' : '' }}" @if(request()->routeIs('kasir.index')) aria-current="page" @endif><span>Kasir / POS</span></a>
+                            <a href="{{ route('admin.dashboard') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif><span>Dashboard</span></a>
+                            <a href="{{ route('kasir.index') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('kasir.index') ? 'active' : '' }}" @if(request()->routeIs('kasir.index')) aria-current="page" @endif><span>Kasir / POS</span></a>
                         @elseif(auth()->user()->role === 'owner')
-                            <a href="{{ route('owner.dashboard') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('owner.dashboard') ? 'active' : '' }}" @if(request()->routeIs('owner.dashboard')) aria-current="page" @endif><span>Dashboard</span></a>
+                            <a href="{{ route('owner.dashboard') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('owner.dashboard') ? 'active' : '' }}" @if(request()->routeIs('owner.dashboard')) aria-current="page" @endif><span>Dashboard</span></a>
                         @else
-                            <a href="{{ route('kasir.index') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('kasir.index') ? 'active' : '' }}" @if(request()->routeIs('kasir.index')) aria-current="page" @endif><span>Kasir / POS</span></a>
+                            <a href="{{ route('kasir.index') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('kasir.index') ? 'active' : '' }}" @if(request()->routeIs('kasir.index')) aria-current="page" @endif><span>Kasir / POS</span></a>
                         @endif
 
                         @if(in_array(auth()->user()->role, ['admin', 'kasir']))
                             @if(request()->routeIs('kasir.index'))
-                                <button type="button" class="sidebar-link" @click="mobileOpen = false; $dispatch('open-presensi')"><span>Presensi &amp; Izin</span></button>
+                                <button type="button" class="sidebar-link" @click="openAttendance"><span>Presensi &amp; Izin</span></button>
                             @else
-                                <a href="{{ route('kasir.index', ['presensi' => 1]) }}" @click="mobileOpen = false" class="sidebar-link"><span>Presensi &amp; Izin</span></a>
+                                <a href="{{ route('kasir.index', ['presensi' => 1]) }}" @click="closeSidebar" class="sidebar-link"><span>Presensi &amp; Izin</span></a>
                             @endif
                         @endif
 
                         @if(auth()->user()->role === 'admin')
                             <div class="sidebar-section">Operasional</div>
-                            <a href="{{ route('admin.menu.index') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('admin.menu.*') ? 'active' : '' }}"><span>Menu &amp; Stok</span></a>
-                            <a href="{{ route('admin.stok-log') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('admin.stok-log') ? 'active' : '' }}"><span>Log Stok</span></a>
-                            <a href="{{ route('admin.shift.index') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('admin.shift.*') ? 'active' : '' }}"><span>Shift &amp; Absensi</span></a>
-                            <a href="{{ route('admin.izin.index') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('admin.izin.*') ? 'active' : '' }}"><span>Pengajuan Izin</span></a>
-                            <a href="{{ route('admin.akun.index') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('admin.akun.*') ? 'active' : '' }}"><span>Kelola Akun</span></a>
+                            <a href="{{ route('admin.menu.index') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('admin.menu.*') ? 'active' : '' }}"><span>Menu &amp; Stok</span></a>
+                            <a href="{{ route('admin.stok-log') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('admin.stok-log') ? 'active' : '' }}"><span>Log Stok</span></a>
+                            <a href="{{ route('admin.shift.index') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('admin.shift.*') ? 'active' : '' }}"><span>Shift &amp; Absensi</span></a>
+                            <a href="{{ route('admin.izin.index') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('admin.izin.*') ? 'active' : '' }}"><span>Pengajuan Izin</span></a>
+                            <a href="{{ route('admin.akun.index') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('admin.akun.*') ? 'active' : '' }}"><span>Kelola Akun</span></a>
 
                             <div class="sidebar-section">Bisnis</div>
-                            <a href="{{ route('transaksi.index') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('transaksi.*') ? 'active' : '' }}"><span>Transaksi</span></a>
-                            <a href="{{ route('laporan.harian') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}"><span>Laporan</span></a>
+                            <a href="{{ route('transaksi.index') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('transaksi.*') ? 'active' : '' }}"><span>Transaksi</span></a>
+                            <a href="{{ route('laporan.harian') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}"><span>Laporan</span></a>
                         @elseif(auth()->user()->role === 'owner')
                             <div class="sidebar-section">Bisnis</div>
-                            <a href="{{ route('laporan.harian') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('laporan.harian') ? 'active' : '' }}"><span>Laporan Harian</span></a>
-                            <a href="{{ route('laporan.bulanan') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('laporan.bulanan') ? 'active' : '' }}"><span>Laporan Bulanan</span></a>
-                            <a href="{{ route('transaksi.index') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('transaksi.*') ? 'active' : '' }}"><span>Transaksi</span></a>
-                            <a href="{{ route('owner.rekap-kehadiran') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('owner.rekap-kehadiran') ? 'active' : '' }}"><span>Rekap Kehadiran</span></a>
+                            <a href="{{ route('laporan.harian') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('laporan.harian') ? 'active' : '' }}"><span>Laporan Harian</span></a>
+                            <a href="{{ route('laporan.bulanan') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('laporan.bulanan') ? 'active' : '' }}"><span>Laporan Bulanan</span></a>
+                            <a href="{{ route('transaksi.index') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('transaksi.*') ? 'active' : '' }}"><span>Transaksi</span></a>
+                            <a href="{{ route('owner.rekap-kehadiran') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('owner.rekap-kehadiran') ? 'active' : '' }}"><span>Rekap Kehadiran</span></a>
                         @else
                             <div class="sidebar-section">Kasir</div>
-                            <a href="{{ route('transaksi.index') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('transaksi.*') ? 'active' : '' }}"><span>Transaksi</span></a>
-                            <a href="{{ route('laporan.harian') }}" @click="mobileOpen = false" class="sidebar-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}"><span>Laporan</span></a>
+                            <a href="{{ route('transaksi.index') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('transaksi.*') ? 'active' : '' }}"><span>Transaksi</span></a>
+                            <a href="{{ route('laporan.harian') }}" @click="closeSidebar" class="sidebar-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}"><span>Laporan</span></a>
                         @endif
                     @endauth
                 </nav>
@@ -206,12 +207,12 @@
             </div>
         </aside>
 
-        <div class="sidebar-overlay" x-show="mobileOpen" x-cloak x-transition.opacity @click="mobileOpen = false"></div>
+        <div class="sidebar-overlay" x-show="mobileOpen" x-cloak x-transition.opacity @click="closeSidebar"></div>
 
         {{-- Decorative coffee header shared by all roles. --}}
         <header class="app-topbar coffee-art-header">
             <div class="topbar-left">
-                <button type="button" class="mobile-sidebar-toggle" @click="mobileOpen = !mobileOpen" :aria-expanded="mobileOpen" aria-label="Buka menu navigasi">{!! $svg('menu') !!}</button>
+                <button type="button" class="mobile-sidebar-toggle" @click="toggleSidebar" :aria-expanded="mobileOpen" aria-label="Buka menu navigasi">{!! $svg('menu') !!}</button>
             </div>
             @auth
                 <div class="topbar-role">{{ ucfirst(auth()->user()->role) }}</div>
@@ -248,7 +249,6 @@
 
     @include('components.smart-assistant')
 
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     @stack('scripts')
 </body>
 </html>

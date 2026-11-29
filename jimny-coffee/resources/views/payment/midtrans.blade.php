@@ -87,7 +87,7 @@
     data-client-key="{{ config('midtrans.client_key') }}">
 </script>
 
-<script>
+<script nonce="{{ request()->attributes->get('jimny.csp_nonce') }}">
 document.addEventListener('DOMContentLoaded', () => {
     const tokenUrl = {{ \Illuminate\Support\Js::from(route('payment.token', $payment->id)) }};
     const checkUrl = {{ \Illuminate\Support\Js::from(route('payment.check', $payment->id)) }};
