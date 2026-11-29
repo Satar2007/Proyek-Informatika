@@ -49,12 +49,27 @@ class TransactionController extends Controller
                 $query->where('payment_method', $filters['metode']);
             }
 
+            // Keep the existing date validation and legacy behavior for non-ISO inputs.
+            // ISO date bounds can use the created_at index without wrapping the column.
             if (!empty($filters['tanggal_mulai'])) {
-                $query->whereDate('created_at', '>=', $filters['tanggal_mulai']);
+                $startDate = $filters['tanggal_mulai'];
+                if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $startDate)) {
+                    $query->where('created_at', '>=', $startDate . ' 00:00:00');
+                } else {
+                    $query->whereDate('created_at', '>=', $startDate);
+                }
             }
 
             if (!empty($filters['tanggal_akhir'])) {
-                $query->whereDate('created_at', '<=', $filters['tanggal_akhir']);
+                $endDate = $filters['tanggal_akhir'];
+                if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $endDate) && $endDate !== '9999-12-31') {
+                    // UTC is used only for calendar arithmetic, not for timezone conversion.
+                    $exclusiveEnd = (new \DateTimeImmutable($endDate, new \DateTimeZone('UTC')))
+                        ->modify('+1 day')->format('Y-m-d');
+                    $query->where('created_at', '<', $exclusiveEnd . ' 00:00:00');
+                } else {
+                    $query->whereDate('created_at', '<=', $endDate);
+                }
             }
 
             if ($includeStatus && !empty($filters['status'])) {

@@ -217,7 +217,7 @@ class JimnyLocalAiController extends Controller
                         'options' => [
                             'temperature' => 0.25,
                             'num_predict' => 160,
-                            'num_ctx' => 2048,
+                            'num_ctx' => config('jimny_ai.local_context', 2048),
                         ],
                     ]);
                 $body = $response->toPsrResponse()->getBody();
