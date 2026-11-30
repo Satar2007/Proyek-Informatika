@@ -3,6 +3,7 @@
 @section('content')
 <div class="pos-workspace" x-data="jimnyPos" @open-presensi.window="openPresensi"
     data-menu-index="{{ json_encode($menus->map(fn ($m) => ['id' => (int) $m->id, 'name' => mb_strtolower($m->nama_menu), 'category' => (string) $m->category_id])->values(), JSON_THROW_ON_ERROR) }}"
+    data-pos-role="{{ auth()->user()->role }}"
     data-attendance-status="{{ route('attendance.status') }}"
     data-clock-in="{{ route('attendance.clock-in') }}"
     data-clock-out="{{ route('attendance.clock-out') }}"
@@ -274,14 +275,26 @@
                     </div>
                 </div>
 
+                {{-- Status presensi dan tombol bayar --}}
+                <div x-show="attendanceCheckoutBlocked" x-cloak
+                    class="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900"
+                    role="status" aria-live="polite">
+                    <p x-text="attendanceCheckoutMessage"></p>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <button type="button" @click="openPresensi"
+                            class="rounded-lg border border-amber-300 px-3 py-2 font-bold">Buka Presensi</button>
+                        <button type="button" @click="loadAttendanceStatus" :disabled="attendanceRefreshDisabled"
+                            class="rounded-lg border border-amber-300 px-3 py-2 font-bold disabled:opacity-50">Periksa Ulang</button>
+                    </div>
+                </div>
                 {{-- Tombol Bayar --}}
                 <div class="grid grid-cols-2 gap-3">
-                    <button @click="checkoutCash" :disabled="checkoutDisabled"
+                    <button type="button" @click="checkoutCash" :disabled="checkoutDisabled" disabled
                         class="rounded-2xl bg-emerald-600 py-3 text-sm font-black text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-[#E8D8C7] disabled:text-[#7B4B2A]/50">
                         Cash
                     </button>
 
-                    <button @click="checkoutQris" :disabled="checkoutDisabled"
+                    <button type="button" @click="checkoutQris" :disabled="checkoutDisabled" disabled
                         class="rounded-2xl bg-[#7B4B2A] py-3 text-sm font-black text-white shadow-sm transition hover:bg-[#4B2E1F] disabled:cursor-not-allowed disabled:bg-[#E8D8C7] disabled:text-[#7B4B2A]/50">
                         QRIS
                     </button>
