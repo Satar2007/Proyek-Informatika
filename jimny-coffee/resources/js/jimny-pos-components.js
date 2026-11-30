@@ -3,6 +3,11 @@ function createPos() {
         menuIndex: [],
         routes: {},
         checkoutBusy: false,
+        posRole: '',
+        attendanceReady: false,
+        attendanceLoading: false,
+        attendanceMutationBusy: false,
+        attendanceRequestId: 0,
         page: 1, pageSize: 15, gridColumns: 5, gridRows: 3,
         recentItem: null, notice: '', feedbackTimer: null,
         resizeObserver: null, layoutFrame: null, fullscreen: false, fullscreenListener: null,
@@ -18,7 +23,26 @@ function createPos() {
         get cartCount() { return this.cart.reduce((n, item) => n + item.qty, 0); },
         get cartEmpty() { return this.cart.length === 0; },
         get cartHasItems() { return !this.cartEmpty; },
-        get checkoutDisabled() { return this.cartEmpty || this.checkoutBusy; },
+        get attendanceCheckoutAllowed() {
+            if (this.posRole === 'admin') return true;
+            return this.posRole === 'kasir' && this.attendanceReady
+                && !this.attendanceLoading && !this.attendanceMutationBusy
+                && ['hadir', 'terlambat'].includes(this.attendance?.status)
+                && typeof this.clockInTime === 'string'
+                && /^\d{2}:\d{2}:\d{2}$/.test(this.clockInTime)
+                && this.clockOutTime === null;
+        },
+        get attendanceCheckoutBlocked() { return !this.attendanceCheckoutAllowed; },
+        get attendanceRefreshDisabled() { return this.attendanceLoading || this.attendanceMutationBusy; },
+        get attendanceCheckoutMessage() {
+            if (this.attendanceLoading || this.attendanceMutationBusy) return 'Memeriksa status presensi...';
+            if (!this.attendanceReady) return 'Status presensi belum terverifikasi. Periksa ulang.';
+            if (this.attendance?.status === 'izin') return 'Checkout tidak tersedia saat berstatus izin.';
+            if (this.attendance?.status === 'tidak_hadir') return 'Checkout tidak tersedia saat berstatus alfa.';
+            if (this.clockOutTime) return 'Anda sudah clock-out. Checkout tidak tersedia.';
+            return 'Silakan clock-in terlebih dahulu sebelum melakukan pembayaran.';
+        },
+        get checkoutDisabled() { return this.cartEmpty || this.checkoutBusy || this.attendanceCheckoutBlocked; },
         get subtotalLabel() { return 'Rp ' + this.formatRupiah(this.subtotal); },
         get taxLabel() { return 'Rp ' + this.formatRupiah(this.pajak); },
         get totalLabel() { return 'Rp ' + this.formatRupiah(this.grandTotal); },
@@ -94,6 +118,7 @@ function createPos() {
         async init() {
             const data = this.$root.dataset;
             this.menuIndex = JSON.parse(data.menuIndex);
+            this.posRole = data.posRole;
             this.routes = {
                 attendanceStatus: data.attendanceStatus,
                 clockIn: data.clockIn,
@@ -132,16 +157,57 @@ function createPos() {
         },
 
         async loadAttendanceStatus() {
+            const requestId = ++this.attendanceRequestId;
+            this.attendanceLoading = true;
+            this.attendanceReady = false;
             try {
-                const response = await fetch(this.routes.attendanceStatus);
+                const response = await fetch(this.routes.attendanceStatus, {
+                    headers: { Accept: 'application/json' },
+                    cache: 'no-store',
+                });
+                if (!response.ok) throw new Error('Attendance status unavailable');
                 const data = await response.json();
-
+                const validTime = value => value === null ||
+                    (typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(value));
+                if (!data || !Object.hasOwn(data, 'attendance') || !Object.hasOwn(data, 'shift')
+                    || (data.attendance !== null && (typeof data.attendance !== 'object'
+                        || !['hadir', 'terlambat', 'izin', 'tidak_hadir'].includes(data.attendance.status)))
+                    || !validTime(data.clock_in) || !validTime(data.clock_out)) {
+                    throw new Error('Invalid attendance status');
+                }
+                if (requestId !== this.attendanceRequestId) return false;
                 this.shift = data.shift;
                 this.attendance = data.attendance;
                 this.clockInTime = data.clock_in;
                 this.clockOutTime = data.clock_out;
+                this.attendanceReady = true;
+                return true;
             } catch (e) {
-                console.error(e);
+                if (requestId === this.attendanceRequestId) {
+                    this.shift = null;
+                    this.attendance = null;
+                    this.clockInTime = null;
+                    this.clockOutTime = null;
+                }
+                return false;
+            } finally {
+                if (requestId === this.attendanceRequestId) this.attendanceLoading = false;
+            }
+        },
+        async verifyAttendanceBeforePayment() {
+            if (this.posRole === 'admin') return true;
+            if (this.attendanceMutationBusy || !(await this.loadAttendanceStatus())
+                || !this.attendanceCheckoutAllowed) {
+                await Swal.fire({ titleText: 'Presensi diperlukan', text: this.attendanceCheckoutMessage, icon: 'warning' });
+                return false;
+            }
+            return true;
+        },
+        invalidateAttendanceOnDenial(data) {
+            if (data.code === 'ATTENDANCE_REQUIRED' && this.posRole !== 'admin') {
+                ++this.attendanceRequestId;
+                this.attendanceLoading = false;
+                this.attendanceReady = false;
             }
         },
 
@@ -183,6 +249,11 @@ function createPos() {
                 return;
             }
 
+            if (this.attendanceMutationBusy) return;
+            this.attendanceMutationBusy = true;
+            this.attendanceReady = false;
+            ++this.attendanceRequestId;
+            this.attendanceLoading = false;
             try {
                 const response = await fetch(this.routes.clockIn, {
                     method: 'POST',
@@ -196,12 +267,14 @@ function createPos() {
 
                 if (data.success) {
                     await Swal.fire({ titleText: 'Berhasil', text: data.message, icon: 'success' });
-                    await this.loadAttendanceStatus();
                 } else {
                     Swal.fire({ titleText: 'Gagal', text: data.message, icon: 'error' });
                 }
             } catch (e) {
                 Swal.fire('Error', 'Terjadi kesalahan saat clock in.', 'error');
+            } finally {
+                await this.loadAttendanceStatus();
+                this.attendanceMutationBusy = false;
             }
         },
 
@@ -227,6 +300,11 @@ function createPos() {
                 return;
             }
 
+            if (this.attendanceMutationBusy) return;
+            this.attendanceMutationBusy = true;
+            this.attendanceReady = false;
+            ++this.attendanceRequestId;
+            this.attendanceLoading = false;
             try {
                 const response = await fetch(this.routes.clockOut, {
                     method: 'POST',
@@ -240,12 +318,14 @@ function createPos() {
 
                 if (data.success) {
                     await Swal.fire({ titleText: 'Berhasil', text: data.message, icon: 'success' });
-                    await this.loadAttendanceStatus();
                 } else {
                     Swal.fire({ titleText: 'Gagal', text: data.message, icon: 'error' });
                 }
             } catch (e) {
                 Swal.fire('Error', 'Terjadi kesalahan saat clock out.', 'error');
+            } finally {
+                await this.loadAttendanceStatus();
+                this.attendanceMutationBusy = false;
             }
         },
 
@@ -271,6 +351,11 @@ function createPos() {
 
             if (!alasan) return;
 
+            if (this.attendanceMutationBusy) return;
+            this.attendanceMutationBusy = true;
+            this.attendanceReady = false;
+            ++this.attendanceRequestId;
+            this.attendanceLoading = false;
             try {
                 const response = await fetch(this.routes.leave, {
                     method: 'POST',
@@ -288,12 +373,14 @@ function createPos() {
 
                 if (data.success) {
                     await Swal.fire({ titleText: 'Berhasil', text: data.message, icon: 'success' });
-                    await this.loadAttendanceStatus();
                 } else {
                     Swal.fire({ titleText: 'Gagal', text: data.message, icon: 'error' });
                 }
             } catch (e) {
                 Swal.fire('Error', 'Terjadi kesalahan saat mengajukan izin.', 'error');
+            } finally {
+                await this.loadAttendanceStatus();
+                this.attendanceMutationBusy = false;
             }
         },
 
@@ -435,7 +522,7 @@ function createPos() {
         },
 
         async checkout(metode) {
-            if (this.checkoutBusy || this.cart.length === 0) return;
+            if (this.checkoutDisabled) return;
             this.checkoutBusy = true;
             try {
                 await this.prosesCheckout(metode);
@@ -445,6 +532,7 @@ function createPos() {
         },
 
         async prosesCheckout(metode) {
+            if (this.attendanceCheckoutBlocked) return;
             if (!this.namaPelanggan.trim()) {
                 await Swal.fire('Perhatian', 'Nama pelanggan wajib diisi!', 'warning');
                 this.focusCustomerName();
@@ -483,6 +571,7 @@ function createPos() {
                 });
 
                 if (!uangDiterima) return;
+                if (!(await this.verifyAttendanceBeforePayment())) return;
 
                 const kembalian = uangDiterima - grandTotal;
 
@@ -502,6 +591,7 @@ function createPos() {
                     });
 
                     const data = await response.json();
+                    this.invalidateAttendanceOnDenial(data);
 
                     if (data.success) {
                         this.cart = [];
@@ -580,6 +670,7 @@ function createPos() {
                 });
 
                 if (!result.isConfirmed) return;
+                if (!(await this.verifyAttendanceBeforePayment())) return;
 
                 try {
                     const response = await fetch(this.routes.checkout, {
@@ -596,6 +687,7 @@ function createPos() {
                     });
 
                     const data = await response.json();
+                    this.invalidateAttendanceOnDenial(data);
 
                     if (data.success) {
                         this.cart = [];

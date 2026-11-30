@@ -25,6 +25,7 @@ function fixture({ success = false, answer = { isConfirmed: true, value: 20000 }
     app.routes = { attendanceStatus: '/mock/attendance.status', clockIn: '/mock/attendance.clock-in', clockOut: '/mock/attendance.clock-out', leave: '/mock/izin.store', checkout: '/mock/kasir.checkout' };
     app.cart = [{ id: 1, nama: probe, harga: 10000, qty: 1, stok: 2 }];
     app.namaPelanggan = probe;
+    app.posRole = 'admin'; // isolate legacy XSS tests from the new attendance prerequisite
     return { app, calls };
 }
 
@@ -573,6 +574,7 @@ for (const flow of ['cash-receipt', 'cash-new-order', 'qris']) {
         });
         const app = vm.runInContext(script + '\ncreatePos()', context);
         app.routes = { checkout: '/mock/kasir.checkout' };
+        app.posRole = 'admin'; // exercise the explicit admin exemption and existing payment flow
         app.cart = [{ id: 1, nama: probe, harga: 10000, qty: 1, stok: 2 }];
         app.namaPelanggan = probe;
         app.search = 'latte'; app.selectedCategory = '1'; app.page = 2;
@@ -634,4 +636,167 @@ test('SweetAlert2 is pinned, bundled locally and exposed before Alpine starts; C
     assert.doesNotMatch(header, /cdn\.jsdelivr\.net/);
     assert.match(header, /script-src 'self' https:\/\/app\.midtrans\.com https:\/\/app\.sandbox\.midtrans\.com/);
     assert.match(read('resources/views/payment/midtrans.blade.php'), /config\('midtrans\.snap_js_url'\)/);
+});
+
+// Attendance UI is a usability guard; the server remains the authorization boundary.
+function attendanceFixture({ role = 'kasir', status = 'hadir', clockIn = '08:00:00',
+    clockOut = null, payment = { success: true, payment_id: 7 } } = {}) {
+    const requests = [], calls = [], window = { location: { href: '' } };
+    const state = { ok: true, data: {
+        shift: { jam_masuk: '08:00:00' }, attendance: status ? { status } : null,
+        clock_in: clockIn, clock_out: clockOut,
+    }};
+    const context = vm.createContext({
+        Swal: { fire: async (...args) => { calls.push(args); return { isConfirmed: true, value: 20000 }; } },
+        fetch: async (url, options) => {
+            requests.push([url, options]);
+            if (url === '/status') {
+                if (state.error) throw new Error('offline');
+                return { ok: state.ok, json: async () => state.data };
+            }
+            return { ok: true, json: async () => payment };
+        },
+        document: { querySelector: () => ({ content: 'dummy-csrf' }) },
+        window, console,
+    });
+    const app = vm.runInContext(script + '\ncreatePos()', context);
+    app.posRole = role;
+    app.routes = { attendanceStatus: '/status', checkout: '/checkout', clockOut: '/clock-out' };
+    app.cart = [{ id: 1, nama: probe, harga: 10000, qty: 1, stok: 2 }];
+    app.namaPelanggan = probe;
+    return { app, requests, calls, state, context, window };
+}
+
+test('attendance guard: initial state and unknown role fail closed', async () => {
+    const { app, requests, calls } = attendanceFixture();
+    assert.equal(app.checkoutDisabled, true);
+    await app.checkoutCash();
+    await app.prosesCheckout('qris');
+    assert.equal(requests.length, 0);
+    assert.equal(calls.length, 0);
+    app.posRole = '';
+    await app.loadAttendanceStatus();
+    assert.equal(app.checkoutDisabled, true);
+});
+
+for (const [label, status, clockIn, clockOut] of [
+    ['not clocked in', null, null, null],
+    ['clocked out', 'hadir', '08:00:00', '10:00:00'],
+    ['leave', 'izin', null, null],
+    ['absent', 'tidak_hadir', null, null],
+    ['missing clock in', 'hadir', null, null],
+]) {
+    test(`attendance guard: ${label} blocks both payment methods`, async () => {
+        const { app, requests, calls } = attendanceFixture({ status, clockIn, clockOut });
+        await app.loadAttendanceStatus();
+        assert.equal(app.checkoutDisabled, true);
+        await app.checkoutCash();
+        await app.checkoutQris();
+        assert.equal(requests.filter(([url]) => url === '/checkout').length, 0);
+        assert.equal(calls.length, 0);
+        assert.equal(app.cart.length, 1);
+    });
+}
+
+for (const [status, method] of [['hadir', 'cash'], ['terlambat', 'qris']]) {
+    test(`attendance guard: ${status} cashier can pay ${method} after recheck`, async () => {
+        const { app, requests, window } = attendanceFixture({ status });
+        await app.loadAttendanceStatus();
+        assert.equal(app.checkoutDisabled, false);
+        await app.checkout(method);
+        assert.deepEqual(requests.map(([url]) => url), ['/status', '/status', '/checkout']);
+        assert.equal(requests[2][1].headers['X-CSRF-TOKEN'], 'dummy-csrf');
+        assert.equal(JSON.parse(requests[2][1].body).metode, method);
+        assert.equal(app.cart.length, 0);
+        assert.equal(window.location.href, method === 'cash' ? '/payment/struk/7' : '/payment/7');
+    });
+}
+
+test('attendance guard: admin exemption works even when attendance API fails', async () => {
+    const { app, requests, state } = attendanceFixture({ role: 'admin' });
+    state.error = true;
+    await app.loadAttendanceStatus();
+    assert.equal(app.checkoutDisabled, false);
+    await app.checkoutQris();
+    assert.deepEqual(requests.map(([url]) => url), ['/status', '/checkout']);
+});
+
+test('attendance guard: HTTP, malformed and network errors clear stale authorization', async () => {
+    const { app, state } = attendanceFixture();
+    await app.loadAttendanceStatus();
+    assert.equal(app.checkoutDisabled, false);
+    state.ok = false;
+    assert.equal(await app.loadAttendanceStatus(), false);
+    assert.equal(app.checkoutDisabled, true);
+    state.ok = true;
+    state.data.clock_out = undefined;
+    assert.equal(await app.loadAttendanceStatus(), false);
+    assert.equal(app.checkoutDisabled, true);
+    state.error = true;
+    assert.equal(await app.loadAttendanceStatus(), false);
+    assert.equal(app.clockInTime, null);
+});
+
+test('attendance guard: latest response wins while status is loading', async () => {
+    const { app, context, state } = attendanceFixture();
+    const pending = [];
+    context.fetch = () => new Promise(resolve => pending.push(resolve));
+    const first = app.loadAttendanceStatus();
+    const second = app.loadAttendanceStatus();
+    assert.equal(app.checkoutDisabled, true);
+    pending[1]({ ok: true, json: async () => ({ ...state.data, clock_out: '10:00:00' }) });
+    await second;
+    pending[0]({ ok: true, json: async () => state.data });
+    await first;
+    assert.equal(app.checkoutDisabled, true);
+    assert.equal(app.clockOutTime, '10:00:00');
+});
+
+test('attendance guard: checkout rechecks clock-out after confirmation', async () => {
+    const { app, requests, state, calls } = attendanceFixture();
+    await app.loadAttendanceStatus();
+    state.data.clock_out = '10:00:00';
+    await app.checkoutQris();
+    assert.equal(requests.filter(([url]) => url === '/checkout').length, 0);
+    assert.equal(calls.at(-1)[0].icon, 'warning');
+    assert.equal(app.checkoutDisabled, true);
+    assert.equal(app.cart.length, 1);
+});
+
+test('attendance guard: server denial locks checkout and preserves cart', async () => {
+    const { app, calls } = attendanceFixture({ payment: {
+        success: false, code: 'ATTENDANCE_REQUIRED', message: probe,
+    }});
+    await app.loadAttendanceStatus();
+    await app.checkoutQris();
+    assert.equal(app.checkoutDisabled, true);
+    assert.equal(app.cart.length, 1);
+    assertTextMessage(calls, 'error');
+});
+
+test('attendance guard: clock-out mutation locks payment until refreshed', async () => {
+    const { app, context, state } = attendanceFixture();
+    await app.loadAttendanceStatus();
+    let finish;
+    context.fetch = (url) => {
+        if (url === '/clock-out') return new Promise(resolve => { finish = resolve; });
+        return Promise.resolve({ ok: true, json: async () => state.data });
+    };
+    const pending = app.clockOut();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.checkoutDisabled, true);
+    state.data.clock_out = '10:00:00';
+    finish({ ok: true, json: async () => ({ success: true, message: 'Done' }) });
+    await pending;
+    assert.equal(app.attendanceMutationBusy, false);
+    assert.equal(app.checkoutDisabled, true);
+});
+
+test('attendance guard: Blade has literal role data, notice and initially disabled payment buttons', () => {
+    assert.ok(blade.includes('data-pos-role="{{ auth()->user()->role }}"'));
+    assert.ok(blade.includes('x-show="attendanceCheckoutBlocked"'));
+    assert.ok(blade.includes('x-text="attendanceCheckoutMessage"'));
+    for (const method of ['Cash', 'Qris']) {
+        assert.ok(blade.includes(`@click="checkout${method}" :disabled="checkoutDisabled" disabled`));
+    }
 });

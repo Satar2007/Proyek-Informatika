@@ -116,7 +116,25 @@ class SqlSecurityAdditionalTest extends TestCase
 
     public function test_checkout_database_error_does_not_return_raw_sql(): void
     {
+        $this->travelTo(now()->setTime(12, 0));
         $cashier = User::factory()->create(['role' => 'kasir']);
+        $day = now();
+        // Satisfy the attendance policy before testing SQL error redaction.
+        $shift = \App\Models\Shift::create([
+            'user_id' => $cashier->id,
+            'tanggal' => $day->toDateString(),
+            'jam_masuk' => '08:00:00',
+            'jam_keluar' => '18:00:00',
+            'status' => 'aktif',
+        ]);
+        \App\Models\Attendance::create([
+            'user_id' => $cashier->id,
+            'shift_id' => $shift->id,
+            'tanggal' => $day->toDateString(),
+            'status' => 'hadir',
+            'clock_in' => $day->copy()->setTime(8, 0),
+            'clock_out' => null,
+        ]);
         $menu = $this->makeMenu();
         $this->mock(TransactionService::class, function ($mock) {
             $mock->shouldReceive('buatTransaksi')->once()->andReturnUsing(function () {

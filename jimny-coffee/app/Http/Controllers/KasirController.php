@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Support\SqlErrorMessage;
 
+use App\Models\Attendance;
+use App\Models\User;
 use App\Models\Menu;
 use App\Models\Category;
 use App\Services\TransactionService;
@@ -62,6 +64,30 @@ class KasirController extends Controller
 
         try {
             $result = DB::transaction(function () use ($request) {
+                // Serialize checkout with account changes and clock-out.
+                // Never trust a client-supplied attendance ID or user ID.
+                $actor = User::whereKey($request->user()->id)->lockForUpdate()->first();
+                if (!$actor || !in_array($actor->role, ['kasir', 'admin'], true)) {
+                    return null;
+                }
+
+                if ($actor->role === 'kasir') {
+                    $now = now();
+                    $attendance = Attendance::where('user_id', $actor->id)
+                        ->whereDate('tanggal', $now->toDateString())
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (!$attendance
+                        || !in_array($attendance->status, ['hadir', 'terlambat'], true)
+                        || !$attendance->clock_in
+                        || !$attendance->clock_in->isSameDay($now)
+                        || $attendance->clock_in->greaterThan($now)
+                        || $attendance->clock_out !== null) {
+                        return null;
+                    }
+                }
+
                 $metode = $request->metode ?? 'qris';
 
                 $transaksi = $this->transactionService->buatTransaksi(
@@ -126,6 +152,14 @@ class KasirController extends Controller
                     'kembalian'    => $payment->kembalian,
                 ];
             });
+
+            if ($result === null) {
+                return response()->json([
+                    'success' => false,
+                    'code' => 'ATTENDANCE_REQUIRED',
+                    'message' => 'Checkout ditolak. Kasir harus clock in hari ini dan belum clock out.',
+                ], 403);
+            }
 
             return response()->json([
                 'success'       => true,
