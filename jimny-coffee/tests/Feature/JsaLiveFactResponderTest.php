@@ -129,9 +129,11 @@ class JsaLiveFactResponderTest extends TestCase
         $this->sale($other, $menu, 3, today());
         $this->sale($cashier, $menu, 8, today()->subDay());
         foreach ([[$owner, 'Rp51.500', 'all_transactions'], [$cashier, 'Rp20.600', 'own_cashier_transactions']] as [$user, $expected, $scope]) {
-            $result = $this->actingAs($user)->postJson('/smart-assistant/ai-chat', ['message' => 'Berapa total penerimaan termasuk pajak hari ini?']);
-            $result->assertOk()->assertJson(['source' => 'pos_database', 'answer_verified' => true, 'scope' => $scope]);
-            $this->assertStringContainsString($expected, $result->json('answer'));
+            foreach (['Berapa total penerimaan termasuk pajak hari ini?', 'penerimaan harian'] as $message) {
+                $result = $this->actingAs($user)->postJson('/smart-assistant/ai-chat', ['message' => $message]);
+                $result->assertOk()->assertJson(['source' => 'pos_database', 'answer_verified' => true, 'data_source_verified' => true, 'scope' => $scope]);
+                $this->assertStringContainsString($expected, $result->json('answer'));
+            }
         }
         Http::assertNothingSent();
     }
@@ -152,8 +154,10 @@ class JsaLiveFactResponderTest extends TestCase
         $history = [['role' => 'assistant', 'content' => 'Tubruk tidak ditemukan.']];
         foreach ([$owner, $cashier] as $user) {
             $this->actingAs($user);
-            $stock = $this->postJson('/smart-assistant/ai-chat', ['message' => 'Berapa stok Tubruk saat ini?', 'history' => $history]);
-            $stock->assertOk()->assertJson(['answer' => 'Stok Tubruk saat ini: 44.', 'answer_verified' => true]);
+            foreach (['Berapa stok Tubruk saat ini?', 'stok tubruk'] as $message) {
+                $stock = $this->postJson('/smart-assistant/ai-chat', ['message' => $message, 'history' => $history]);
+                $stock->assertOk()->assertJson(['answer' => 'Stok Tubruk saat ini: 44.', 'answer_verified' => true, 'data_source_verified' => true, 'engine' => 'pos_query:menu_stock']);
+            }
             $top = $this->postJson('/smart-assistant/ai-chat', ['message' => 'Apa tiga menu terlaris dalam tujuh hari terakhir?', 'history' => $history]);
             $top->assertOk()->assertJson(['answer_verified' => true, 'engine' => 'pos_query:top_menu_7d']);
             $this->assertStringContainsString('1. Tubruk (4 porsi); 2. Lungo (3 porsi); 3. Latte (2 porsi)', $top->json('answer'));
