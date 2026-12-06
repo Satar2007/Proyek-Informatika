@@ -25,12 +25,13 @@ final class JsaLiveFactResponder
         $text = rtrim($text, " \t\r\n?!.");
         $intent = null;
         $menu = null;
-        if (preg_match('/^(?:berapa\s+)?(?:total\s+)?(?:penerimaan(?:\s+termasuk\s+pajak)?|omzet|pendapatan|penjualan(?:\s+sebelum\s+pajak)?)\s+hari\s+ini$/iu', $text)) {
+        if (preg_match('/^penerimaan\s+harian$/iu', $text)
+            || preg_match('/^(?:berapa\s+)?(?:total\s+)?(?:penerimaan(?:\s+termasuk\s+pajak)?|omzet|pendapatan|penjualan(?:\s+sebelum\s+pajak)?)\s+hari\s+ini$/iu', $text)) {
             $intent = 'today';
-        } elseif (preg_match('/^(?:berapa|cek|lihat)\s+(?:jumlah\s+)?stok\s+(.+?)(?:\s+(?:saat\s+ini|sekarang|hari\s+ini))?$/iu', $text, $matches)) {
+        } elseif (preg_match('/^(?:(?:berapa|cek|lihat)\s+)?(?:jumlah\s+)?stok\s+(.+?)(?:\s+(?:saat\s+ini|sekarang|hari\s+ini))?$/iu', $text, $matches)) {
             $menu = trim($matches[1]);
             // Do not reinterpret general stock advice as a named product.
-            if (!preg_match('/^(?:apa|semua|yang|minimum|menipis|habis|rendah|perlu|untuk\s+restok)\b/iu', $menu)) {
+            if (!preg_match('/^(?:apa|semua|yang|minimum|menipis|habis|rendah|perlu|kritis|menu|aman|tersedia|terendah|untuk\s+restok)\b/iu', $menu)) {
                 $intent = 'stock';
             }
         } elseif (preg_match('/^(?:apa(?:kah)?\s+|sebutkan\s+|tampilkan\s+)?(?:tiga|3)\s+menu\s+(?:terlaris|paling\s+laku)\s+(?:dalam\s+)?(?:tujuh|7)\s+hari\s+terakhir$/iu', $text)) {
