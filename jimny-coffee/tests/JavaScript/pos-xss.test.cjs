@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const crypto = require('node:crypto');
 
 const blade = fs.readFileSync(path.join(__dirname, '../../resources/views/kasir/index.blade.php'), 'utf8');
 const posSource = fs.readFileSync(path.join(__dirname, '../../resources/js/jimny-pos-components.js'), 'utf8');
@@ -16,6 +17,7 @@ const encoded = '&lt;b data-a=&quot;x&quot;&gt;R&amp;D&#39;s Latte&lt;/b&gt;';
 function fixture({ success = false, answer = { isConfirmed: true, value: 20000 } } = {}) {
     const calls = [];
     const context = vm.createContext({
+        crypto,
         Swal: { fire: async (...args) => { calls.push(args); return answer; } },
         fetch: async () => ({ json: async () => ({ success, message: probe }) }),
         document: { querySelector: () => ({ content: 'dummy-csrf' }) },
@@ -568,6 +570,7 @@ for (const flow of ['cash-receipt', 'cash-new-order', 'qris']) {
         const window = { location: { href: '' } };
         const answers = [{ isConfirmed: true, value: 20000 }, flow === 'cash-new-order' ? { isDenied: true } : { isConfirmed: true }];
         const context = vm.createContext({
+        crypto,
             Swal: { fire: async options => { calls.push(options); return answers.shift(); } },
             fetch: async (url, options) => { requests.push([url, options]); return { json: async () => ({ success: true, payment_id: 7 }) }; },
             document: { querySelector: () => ({ content: 'dummy-csrf' }) }, window, console,
@@ -647,6 +650,7 @@ function attendanceFixture({ role = 'kasir', status = 'hadir', clockIn = '08:00:
         clock_in: clockIn, clock_out: clockOut,
     }};
     const context = vm.createContext({
+        crypto,
         Swal: { fire: async (...args) => { calls.push(args); return { isConfirmed: true, value: 20000 }; } },
         fetch: async (url, options) => {
             requests.push([url, options]);
@@ -799,4 +803,40 @@ test('attendance guard: Blade has literal role data, notice and initially disabl
     for (const method of ['Cash', 'Qris']) {
         assert.ok(blade.includes(`@click="checkout${method}" :disabled="checkoutDisabled" disabled`));
     }
+});
+
+// A lost response retains the same key and exact request body.
+test('checkout idempotency retains key on lost response, rejects changed payload and resets on success', async () => {
+    const {app, context, requests} = attendanceFixture({role:'admin'});
+    let attempts = 0;
+    context.fetch = async (url, options) => {
+        requests.push([url, options]);
+        if (++attempts === 1) throw new Error('connection lost');
+        return {ok:true, status:200, json:async()=>({success:true,payment_id:7})};
+    };
+    const payload = {nama_pelanggan:'test',cart:[{menu_id:1,qty:1}],metode:'cash',uang_diterima:20000};
+    await assert.rejects(app.submitCheckout(payload));
+    const first = requests[0][1].headers['Idempotency-Key'];
+    assert.match(first,/^[a-f0-9-]{36}$/);
+    const rejected = await app.submitCheckout({...payload,uang_diterima:30000});
+    assert.equal(rejected.success,false);
+    assert.equal(requests.length,1);
+    await app.submitCheckout(payload);
+    assert.equal(requests[1][1].headers['Idempotency-Key'],first);
+    assert.equal(requests[0][1].body,requests[1][1].body);
+    await app.submitCheckout(payload);
+    assert.notEqual(requests[2][1].headers['Idempotency-Key'],first);
+});
+test('checkout idempotency clears key on first explicit rejection but not on an uncertain retry', async () => {
+    const {app, context} = attendanceFixture({role:'admin'});
+    const payload = {nama_pelanggan:'test',cart:[{menu_id:1,qty:1}],metode:'qris'};
+    context.fetch = async()=>({ok:false,status:422,json:async()=>({success:false})});
+    await app.submitCheckout(payload);
+    assert.equal(app.pendingCheckout,null);
+    context.fetch = async()=>{throw new Error('lost');};
+    await assert.rejects(app.submitCheckout(payload));
+    const key=app.pendingCheckout.key;
+    context.fetch = async()=>({ok:false,status:403,json:async()=>({success:false})});
+    await app.submitCheckout(payload);
+    assert.equal(app.pendingCheckout.key,key);
 });
