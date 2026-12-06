@@ -1,7 +1,7 @@
 @auth
 <!-- JIMNY_OWNER_V20: integrated into existing JSA, no separate dashboard. -->
 <link rel="stylesheet" href="{{ asset('css/jimny-owner-v20.css') }}?v=20.0.0">
-<script src="{{ asset('js/jimny-owner-v20.js') }}?v=20.0.0" defer></script>
+<script src="{{ asset('js/jimny-owner-v20.js') }}?v=20.0.1" defer></script>
 <div x-data="jimnySmartAssistant"
      data-allow-proactive="{{ request()->routeIs('owner.dashboard') ? 'false' : 'true' }}"
      data-can-analytics="{{ in_array(auth()->user()->role, ['owner', 'admin']) ? 'true' : 'false' }}"

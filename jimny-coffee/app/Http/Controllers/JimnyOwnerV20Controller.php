@@ -53,6 +53,10 @@ class JimnyOwnerV20Controller extends Controller
                 . json_encode($facts, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
             $fallback = 'Dataset sintetis tersedia, tetapi AI belum dapat menjawab. Periksa panel simulasi.';
         } else {
+            $liveFact = app(\App\Services\JsaLiveFactResponder::class)->respond($r, (string) $text);
+            if ($liveFact !== null) {
+                return response()->json($liveFact)->header('Cache-Control', 'private, no-store');
+            }
             if(preg_match('/tahun|365/iu',$text))$h=365;
             elseif(preg_match('/90|triwulan/iu',$text))$h=90;
             elseif(preg_match('/bulan|30/iu',$text))$h=30;
