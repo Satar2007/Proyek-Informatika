@@ -52,7 +52,7 @@ class KasirController extends Controller
 
     public function checkout(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nama_pelanggan' => 'required|string|max:255',
             'cart'           => 'required|array',
             'cart.*.menu_id' => 'required|integer|min:1|exists:menus,id',
@@ -62,8 +62,27 @@ class KasirController extends Controller
             'uang_diterima'  => 'nullable|integer|min:0',
         ]);
 
+        // Optional for legacy API clients; the POS always sends a key.
+        $key = $request->header('Idempotency-Key');
+        if ($key !== null && (!is_string($key) || !preg_match('/\A[A-Za-z0-9_-]{16,128}\z/', $key))) {
+            return response()->json(['success' => false, 'code' => 'INVALID_IDEMPOTENCY_KEY',
+                'message' => 'Kunci checkout tidak valid.'], 422);
+        }
+        $keyHash = $key === null ? null : hash('sha256', $key);
+        // Only validated, business-relevant values contribute to the digest.
+        $payloadHash = $keyHash === null ? null : hash('sha256', json_encode([
+            'nama_pelanggan' => $validated['nama_pelanggan'],
+            'cart' => array_values(array_map(fn ($item) => [(int) $item['menu_id'], (int) $item['qty']], $validated['cart'])),
+            'diskon' => (int) ($validated['diskon'] ?? 0),
+            'metode' => $validated['metode'] ?? 'qris',
+            'uang_diterima' => ($validated['metode'] ?? 'qris') === 'cash' ? (int) ($validated['uang_diterima'] ?? 0) : null,
+        ], JSON_THROW_ON_ERROR));
+
+        // Retry the entire cash checkout if its database transaction deadlocks.
+        $checkoutAttempts = ($validated['metode'] ?? 'qris') === 'cash' ? 3 : 1;
+
         try {
-            $result = DB::transaction(function () use ($request) {
+            $result = DB::transaction(function () use ($request, $keyHash, $payloadHash) {
                 // Serialize checkout with account changes and clock-out.
                 // Never trust a client-supplied attendance ID or user ID.
                 $actor = User::whereKey($request->user()->id)->lockForUpdate()->first();
@@ -85,6 +104,20 @@ class KasirController extends Controller
                         || $attendance->clock_in->greaterThan($now)
                         || $attendance->clock_out !== null) {
                         return null;
+                    }
+                }
+
+                // The existing user-row lock serializes concurrent requests by this actor.
+                // Use a locking read so a retry sees the committed receipt even at REPEATABLE READ.
+                if ($keyHash !== null) {
+                    $receipt = DB::table('checkout_idempotencies')
+                        ->where('actor_id', $actor->id)->where('key_hash', $keyHash)
+                        ->lockForUpdate()->first();
+                    if ($receipt) {
+                        if (!hash_equals($receipt->payload_hash, $payloadHash)) {
+                            return ['key_conflict' => true];
+                        }
+                        return json_decode($receipt->response, true, 512, JSON_THROW_ON_ERROR);
                     }
                 }
 
@@ -144,14 +177,26 @@ class KasirController extends Controller
                     ]);
                 }
 
-                return [
+                $receiptData = [
                     'transaksi_id' => $transaksi->id,
                     'payment_id'   => $payment->id,
                     'grand_total'  => $transaksi->grand_total,
                     'uang_diterima'=> $payment->uang_diterima,
                     'kembalian'    => $payment->kembalian,
                 ];
-            });
+
+                if ($keyHash !== null) {
+                    DB::table('checkout_idempotencies')->insert([
+                        'actor_id' => $actor->id,
+                        'key_hash' => $keyHash,
+                        'payload_hash' => $payloadHash,
+                        'response' => json_encode($receiptData, JSON_THROW_ON_ERROR),
+                        'created_at' => now(),
+                    ]);
+                }
+
+                return $receiptData;
+            }, $checkoutAttempts);
 
             if ($result === null) {
                 return response()->json([
@@ -159,6 +204,11 @@ class KasirController extends Controller
                     'code' => 'ATTENDANCE_REQUIRED',
                     'message' => 'Checkout ditolak. Kasir harus clock in hari ini dan belum clock out.',
                 ], 403);
+            }
+
+            if (isset($result['key_conflict'])) {
+                return response()->json(['success' => false, 'code' => 'IDEMPOTENCY_CONFLICT',
+                    'message' => 'Kunci checkout sudah digunakan untuk pesanan berbeda.'], 409);
             }
 
             return response()->json([

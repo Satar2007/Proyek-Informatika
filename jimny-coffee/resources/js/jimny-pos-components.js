@@ -3,6 +3,7 @@ function createPos() {
         menuIndex: [],
         routes: {},
         checkoutBusy: false,
+        pendingCheckout: null,
         posRole: '',
         attendanceReady: false,
         attendanceLoading: false,
@@ -521,6 +522,38 @@ function createPos() {
             })[char]);
         },
 
+        // Keep the key and exact payload while the result of a request is uncertain.
+        // Scope is this POS page; do not silently submit a different order after a lost response.
+        async submitCheckout(payload) {
+            const body = JSON.stringify(payload);
+            if (this.pendingCheckout && this.pendingCheckout.body !== body) {
+                return { success: false, message: 'Hasil checkout sebelumnya belum pasti. Ulangi pesanan yang sama atau periksa riwayat transaksi sebelum memulai ulang.' };
+            }
+            const retry = this.pendingCheckout !== null;
+            if (!retry) {
+                this.pendingCheckout = { body, key: globalThis.crypto.randomUUID() };
+            }
+            const response = await fetch(this.routes.checkout, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Idempotency-Key': this.pendingCheckout.key,
+                },
+                body,
+            });
+            const data = await response.json();
+            if (data.success === true && response.ok !== false) {
+                this.pendingCheckout = null;
+            } else if (!retry && [403, 422].includes(response.status) && data.success !== true) {
+                // A first, explicit application rejection can be corrected with a new order key.
+                // After a lost response, never clear the pending key on an error.
+                this.pendingCheckout = null;
+            }
+            return data;
+        },
+
         async checkout(metode) {
             if (this.checkoutDisabled) return;
             this.checkoutBusy = true;
@@ -576,21 +609,12 @@ function createPos() {
                 const kembalian = uangDiterima - grandTotal;
 
                 try {
-                    const response = await fetch(this.routes.checkout, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        },
-                        body: JSON.stringify({
-                            nama_pelanggan: pelanggan,
-                            cart: this.cart.map(i => ({ menu_id: i.id, qty: i.qty })),
-                            metode: 'cash',
-                            uang_diterima: uangDiterima,
-                        }),
+                    const data = await this.submitCheckout({
+                        nama_pelanggan: pelanggan,
+                        cart: this.cart.map(i => ({ menu_id: i.id, qty: i.qty })),
+                        metode: 'cash',
+                        uang_diterima: uangDiterima,
                     });
-
-                    const data = await response.json();
                     this.invalidateAttendanceOnDenial(data);
 
                     if (data.success) {
@@ -649,7 +673,7 @@ function createPos() {
                         Swal.fire({ titleText: 'Error', text: data.message, icon: 'error' });
                     }
                 } catch (e) {
-                    Swal.fire('Error', 'Terjadi kesalahan', 'error');
+                    Swal.fire('Error', 'Hasil pembayaran belum pasti. Jangan buat pesanan baru; ulangi checkout yang sama atau periksa riwayat transaksi.', 'error');
                 }
 
             } else {
@@ -673,20 +697,11 @@ function createPos() {
                 if (!(await this.verifyAttendanceBeforePayment())) return;
 
                 try {
-                    const response = await fetch(this.routes.checkout, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        },
-                        body: JSON.stringify({
-                            nama_pelanggan: pelanggan,
-                            cart: this.cart.map(i => ({ menu_id: i.id, qty: i.qty })),
-                            metode: 'qris',
-                        }),
+                    const data = await this.submitCheckout({
+                        nama_pelanggan: pelanggan,
+                        cart: this.cart.map(i => ({ menu_id: i.id, qty: i.qty })),
+                        metode: 'qris',
                     });
-
-                    const data = await response.json();
                     this.invalidateAttendanceOnDenial(data);
 
                     if (data.success) {
@@ -697,7 +712,7 @@ function createPos() {
                         Swal.fire({ titleText: 'Error', text: data.message, icon: 'error' });
                     }
                 } catch (e) {
-                    Swal.fire('Error', 'Terjadi kesalahan', 'error');
+                    Swal.fire('Error', 'Hasil pembayaran belum pasti. Jangan buat pesanan baru; ulangi checkout yang sama atau periksa riwayat transaksi.', 'error');
                 }
             }
         }
