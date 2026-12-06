@@ -81,6 +81,34 @@ test('JSON source labels require matching engine and metadata',async()=>{
         assert.equal(state.aiStatus,status);
     }
 });
+test('live POS fact labels require the exact engine and verified database metadata',async()=>{
+    const metadata={source:'pos_database',answer_verified:true,data_source_verified:true};
+    for(const engine of ['pos_query:owner_today','pos_query:menu_stock','pos_query:top_menu_7d']){
+        const good=await run(json({answer:'Data POS',engine,...metadata}));
+        assert.equal(good.state.aiStatus,'verified');
+        assert.equal(good.reply.label,'Data POS Terverifikasi');
+        for(const overrides of [{answer_verified:false},{data_source_verified:false},{data_source_verified:null},{source:'user_hypothetical'},{source:null}]){
+            const bad=await run(json({answer:'Data belum terverifikasi',engine,...metadata,...overrides}));
+            assert.equal(bad.state.aiStatus,'unknown');
+            assert.notEqual(bad.reply.label,'Data POS Terverifikasi');
+        }
+        const fallback=await run(json({answer:'Cadangan',engine,...metadata,fallback:true}));
+        assert.equal(fallback.state.aiStatus,'fallback');
+    }
+    for(const engine of ['pos_query:unknown','pos_query:owner_today_extra','ollama:test']){
+        const result=await run(json({answer:'Jawaban',engine,...metadata}));
+        assert.equal(result.state.aiStatus,engine==='ollama:test'?'local':'unknown');
+    }
+});
+test('Owner report and brand text avoid known mojibake sequences',()=>{
+    const owner=readFileSync(join(__dirname,'../../public/js/jimny-owner-v20.js'),'utf8');
+    const layout=readFileSync(join(__dirname,'../../resources/views/layouts/app.blade.php'),'utf8');
+    for(const text of [owner,layout]) assert.doesNotMatch(text,/Â·|â€“|â€”|â€¦/u);
+    assert.ok(owner.includes('POS '+String.raw`\u00B7`));
+    assert.ok(owner.includes(String.raw`\u2013`));
+    assert.ok(layout.includes('GOOD COFFEE &middot; BETTER MOOD'));
+    assert.match(blade,/jimny-owner-v20\.js[^\n]*\?v=20\.0\.1/);
+});
 test('invalid JSON, HTML responses and HTTP failure recover the input state',async()=>{
     for(const response of [json({answer:{text:'bad'}}),json(null),new Response('<html>error</html>',{headers:{'Content-Type':'text/html'}}),new Response('',{status:500})]){
         assert.equal((await run(response)).state.aiStatus,'error');

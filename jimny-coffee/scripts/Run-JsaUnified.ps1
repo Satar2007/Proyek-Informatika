@@ -1,5 +1,5 @@
 # Windows PowerShell 5.1. One orchestrator, sandbox training, no production promotion.
-param([switch]$ForceMonthly, [switch]$SkipModelRefresh)
+param([switch]$ForceMonthly, [switch]$SkipModelRefresh, [switch]$DailyOnly)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $Project = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -38,16 +38,17 @@ try {
     Invoke-Checked 'python' @('-B','scripts/jsa_dataset_manager.py','--total',$Total,'--menu',$Menu,'--days','365','--keep','5') 'Snapshot'
     Invoke-Checked 'python' @('-B','scripts/jsa_dataset_manager.py','--verify') 'Verifikasi snapshot'
     if (-not $SkipModelRefresh) {
-        Invoke-Checked 'python' @('-B','scripts/jsa_qwen3_learning.py','refresh','--apply') 'Konteks Qwen3 4B'
+        # Offline snapshot only. Never recreate the secured Adaptive alias here.
+        Invoke-Checked 'python' @('-B','scripts/jsa_qwen3_learning.py','snapshot-context') 'Konteks offline Qwen3'
         Invoke-Checked 'python' @('-B','scripts/jsa_qwen3_learning.py','prepare') 'Contoh pembelajaran'
         Invoke-Checked 'python' @('-B','scripts/jsa_qwen3_learning.py','verify') 'Verifikasi contoh'
     }
-    if ((Get-Date).Day -eq 1 -or $ForceMonthly) {
+    if (-not $DailyOnly -and ((Get-Date).Day -eq 1 -or $ForceMonthly)) {
         # Runner handles content fingerprint, adapter verification, sandbox import and semantic QA.
         # Never updates Laravel production model or the 4B alias.
         Invoke-Checked 'powershell.exe' @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',(Join-Path $PSScriptRoot 'Run-JsaQwen3Balanced.ps1'),'-ForceTrain','-Sandbox') 'QLoRA + sandbox QA'
     } else {
-        Write-Host 'QLoRA bulanan dilewati: bukan tanggal 1.'
+        Write-Host 'QLoRA bulanan dilewati: DailyOnly atau bukan tanggal 1.'
     }
     Write-Host 'JSA selesai. Tidak ada promosi model produksi.' -ForegroundColor Green
 } catch {

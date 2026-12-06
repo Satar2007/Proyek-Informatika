@@ -716,7 +716,7 @@ const aiStates={
     local:{header:'Qwen3 Aktif',message:'AI Lokal \u00B7 Qwen3 (belum terverifikasi)'},
     calculated:{header:'Kalkulator JSA',message:'Perhitungan input hipotetis'},
     comparison:{header:'Kalkulator POS',message:'Perhitungan data POS'},
-    verified:{header:'POS Langsung',message:'Data POS \u00B7 Query Langsung'},
+    verified:{header:'POS Langsung',message:'Data POS Terverifikasi'},
     fallback:{header:'Mode Cadangan',message:'Mode Cadangan \u00B7 Laravel'},
     error:{header:'AI Terputus',message:'AI \u00B7 Koneksi Terputus'},
     unknown:{header:'AI Tidak Dikenal',message:'Sumber AI Tidak Diketahui'}
@@ -820,7 +820,10 @@ setAiStatus('idle');
                     if(!data || typeof data!=='object' || Array.isArray(data) || typeof data.answer!=='string' || !data.answer.trim() || data.answer.length>maxText)throw new Error('Invalid AI answer');
                     if(data.fallback===true) setAiStatus("fallback");
                     else if(typeof data.engine==="string" && /^ollama:/i.test(data.engine)) setAiStatus("local");
-                    else if(data.answer_verified===true && data.engine==="pos_query:cashier_today" && data.source==="pos_database") setAiStatus("verified");
+                    else if(data.answer_verified===true && data.source==="pos_database" && (
+                        data.engine==="pos_query:cashier_today" ||
+                        (data.data_source_verified===true && ["pos_query:owner_today","pos_query:menu_stock","pos_query:top_menu_7d"].includes(data.engine))
+                    )) setAiStatus("verified");
                     else if(data.calculation_verified===true && data.engine==="calculator:explicit_change" && data.source==="user_hypothetical") setAiStatus("calculated");
                     else if(data.answer_verified===true && data.engine==="calculator:pos_period_change" && data.source==="pos_database") setAiStatus("comparison");
                     else setAiStatus("unknown");

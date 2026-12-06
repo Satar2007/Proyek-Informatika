@@ -134,7 +134,7 @@
                     <img src="{{ asset('images/jimny-logo-round.png') }}" alt="Logo JIMNY COFFEE" class="brand-logo">
                     <div class="min-w-0">
                         <div class="brand-title">JIMNY COFFEE</div>
-                        <div class="brand-sub">GOOD COFFEE Â· BETTER MOOD</div>
+                        <div class="brand-sub">GOOD COFFEE &middot; BETTER MOOD</div>
                     </div>
                 </div>
 

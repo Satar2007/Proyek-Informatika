@@ -320,9 +320,22 @@ def publish_examples(dataset_dir:Path,out:Path):
     return {'status':'created','manifest':manifest}
 
 
+def publish_offline_context(dataset_dir: Path, output_dir: Path) -> dict:
+    """Publish verified snapshot context without touching Ollama or alias manifests."""
+    ctx = read_verified_context(dataset_dir)
+    target = Path(output_dir) / 'offline-context.json'
+    payload = json_bytes(ctx)
+    _atomic_write(target, payload)
+    if sha(target.read_bytes()) != sha(payload):
+        raise LearningError('Verifikasi konteks offline gagal')
+    return {'status': 'offline_context_saved', 'as_of': ctx['as_of'],
+            'dataset_fingerprint': ctx['dataset_fingerprint'],
+            'context_sha256': sha(payload), 'model_changed': False}
+
+
 def main(argv=None):
     p=argparse.ArgumentParser(description='JSA Qwen3 adaptive knowledge and supervised example preparation')
-    p.add_argument('command',choices=('doctor','refresh','prepare','verify','context'))
+    p.add_argument('command',choices=('doctor','refresh','prepare','verify','context','snapshot-context'))
     p.add_argument('--datasets',type=Path,default=DEFAULT_DATASETS)
     p.add_argument('--knowledge',type=Path,default=DEFAULT_KNOWLEDGE)
     p.add_argument('--examples',type=Path,default=DEFAULT_EXAMPLES)
@@ -335,6 +348,10 @@ def main(argv=None):
         elif args.command=='prepare':result=publish_examples(args.datasets,args.examples)
         elif args.command=='verify':result=verify_examples(args.examples)
         elif args.command=='context':result=read_verified_context(args.datasets)
+        elif args.command=='snapshot-context':
+            if args.apply:
+                raise LearningError('--apply tidak berlaku untuk snapshot-context')
+            result=publish_offline_context(args.datasets,args.knowledge)
         else:
             try:
                 p0=subprocess.run(['ollama','list'],capture_output=True,text=True,timeout=15)

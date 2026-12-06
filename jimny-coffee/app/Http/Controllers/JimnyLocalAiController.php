@@ -46,6 +46,11 @@ class JimnyLocalAiController extends Controller
             return response()->json($explicitChange)->header('Cache-Control', 'private, no-store');
         }
 
+        $liveFact = app(\App\Services\JsaLiveFactResponder::class)->respond($request, $message);
+        if ($liveFact !== null) {
+            return response()->json($liveFact)->header('Cache-Control', 'private, no-store');
+        }
+
         // JIMNY_V20_P1_VERIFIED_DAILY_SALES
         // Direct read-only POS answer for current-day cashier sales. Never use business-wide totals.
         if ($role === 'kasir'
@@ -93,7 +98,8 @@ class JimnyLocalAiController extends Controller
                 break;
             }
         }
-        $topic = mb_strtolower($message . ' ' . $previousUser);
+        $isFollowUp = (bool) preg_match('/^(?:kalau|jika|bagaimana\s+kalau|lalu|terus|yang\s+tadi|itu)\b/iu', $message);
+        $topic = mb_strtolower($message . ($isFollowUp ? ' ' . $previousUser : ''));
         $isGreeting = (bool) preg_match(
             '/^(halo|hai|hi|hello|hey|pagi|siang|sore|malam|selamat\s+(pagi|siang|sore|malam)|assalamualaikum)(\b|[!.,\s])/iu',
             $message

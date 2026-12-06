@@ -43,9 +43,6 @@
                         </div>
                         <div class="jimny-form-options">
                             <label class="jimny-remember"><input type="checkbox" name="remember" id="remember_me" value="1"> Ingat saya</label>
-                            @if (Route::has('password.request'))
-                                <a href="{{ route('password.request') }}">Lupa password?</a>
-                            @endif
                         </div>
                         <button type="submit" class="jimny-login-submit" data-jimny-login-submit>
                             <span data-jimny-login-label>Masuk ke JIMNY</span><span class="jimny-login-arrow" aria-hidden="true">→</span>
