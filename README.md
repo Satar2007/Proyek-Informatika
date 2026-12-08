@@ -1,534 +1,265 @@
-## Lokasi Aplikasi Laravel
-
-Seluruh aplikasi JIMNY COFFEE berada di folder `jimny-coffee/`.
-
-Setelah clone repository, jalankan perintah berikut dari root repository:
-
-    cd jimny-coffee
-    composer install
-    npm ci
-    php artisan serve
-
-Frontend Blade dan Vite tetap terintegrasi dengan Laravel.
-Machine Learning berada di `jimny-coffee/scripts/`.
-
----
-
 <div align="center">
+  <img src="docs/assets/jimny-coffee-brown-hero.gif" alt="JIMNY COFFEE" width="100%" />
 
-<img src="docs/assets/jimny-coffee-brown-hero.gif" alt="JIMNY COFFEE" width="100%" />
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=25&duration=3000&pause=1000&color=BC783F&center=true&vCenter=true&width=500&lines=Smart+Point+of+Sale;Coffee+Shop+Management" alt="Smart Point of Sale" />
 
+  <h1>JIMNY Coffee — Final Engineering Superset</h1>
+  <p><strong>Intelligent Point of Sale &amp; Coffee Shop Management System</strong></p>
+  <p>Point of Sale · Inventory · Secure Payments · Business Intelligence · Local AI</p>
 
+  <img src="https://img.shields.io/badge/Laravel-13.44.1-EF4444?style=flat-square" alt="Laravel 13.44.1" />
+  <img src="https://img.shields.io/badge/PHP-8.4.1%2B-777BB4?style=flat-square" alt="PHP 8.4.1+ (locked dependencies)" />
+  <img src="https://img.shields.io/badge/MySQL-8-4479A1?style=flat-square" alt="MySQL 8" />
+  <img src="https://img.shields.io/badge/Frontend-Blade%20%26%20Vite-BC783F?style=flat-square" alt="Blade and Vite" />
+  <img src="https://img.shields.io/badge/AI-Ollama%20%2F%20Qwen3-444444?style=flat-square" alt="Ollama and Qwen3" />
+  <img src="https://img.shields.io/badge/Payments-Midtrans%20Sandbox-3158A4?style=flat-square" alt="Midtrans Sandbox" />
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=25&duration=3000&pause=1000&color=BC783F&center=true&vCenter=true&width=500&lines=Smart+Point+of+Sale;Coffee+Shop+Management" alt="Smart Point of Sale" />
-
-Sistem informasi kasir dan pengelolaan operasional kedai kopi berbasis web, dengan antarmuka khusus **Owner, Admin, dan Kasir**.
-
-<img src="https://img.shields.io/badge/Laravel-PHP-EF4444?style=flat-square" alt="Laravel PHP" />
-<img src="https://img.shields.io/badge/Database-MySQL-4479A1?style=flat-square" alt="MySQL" />
-<img src="https://img.shields.io/badge/UI-Tailwind_CSS-06B6D4?style=flat-square" alt="Tailwind CSS" />
-<img src="https://img.shields.io/badge/Project-Kolaborasi-374151?style=flat-square" alt="Project Kolaborasi" />
-
-**[Fitur](docs/guides/README-LENGKAP.md#fitur-aplikasi)** · **[Preview](docs/guides/README-LENGKAP.md#preview-antarmuka)** · **[Instalasi](docs/guides/README-LENGKAP.md#menjalankan-project)** · **[Dokumentasi](docs/guides/README-LENGKAP.md)**
-
+  <p><a href="#fitur-utama">Fitur</a> · <a href="#arsitektur-sistem">Arsitektur</a> · <a href="#jimny-smart-assistant">AI</a> · <a href="#keamanan-aplikasi">Keamanan</a> · <a href="#preview-aplikasi">Preview</a> · <a href="#quick-start">Instalasi</a> · <a href="#pengujian-dan-validasi">Pengujian</a> · <a href="#dokumentasi">Dokumentasi</a></p>
 </div>
 
----
+## Ringkasan proyek
 
-## Sekilas Project
+**JIMNY Coffee** adalah aplikasi web untuk mengelola operasional kedai kopi dalam satu sistem: pemesanan, transaksi tunai dan QRIS, inventaris, pengelolaan karyawan, laporan bisnis, serta asisten AI lokal. Proyek ini dikembangkan secara kolaboratif oleh mahasiswa Informatika Universitas Sanata Dharma sebagai proyek akademik dan portofolio rekayasa perangkat lunak.
 
-**JIMNY COFFEE** adalah project aplikasi Point of Sale (POS) berbasis Laravel untuk membantu pengelolaan pesanan, transaksi, menu, stok, laporan penjualan, dan aktivitas karyawan dalam satu sistem. Tampilan aplikasi menggunakan nuansa warna kopi dan menyediakan halaman sesuai peran pengguna.
+> **Baseline aplikasi:** [`6fecf7f`](https://github.com/Satar2007/Proyek-Informatika/commit/6fecf7fccf5085b6f8b41333cbcd602941786089), merge [PR #57](https://github.com/Satar2007/Proyek-Informatika/pull/57), 6 Desember 2026. Status: kandidat aplikasi lokal teruji pada lingkup yang dicatat; belum merupakan penerimaan deployment produksi. Dokumentasi ini menggunakan snapshot source 8 Desember 2026. Nama edisi Final Engineering Superset adalah identitas dokumentasi, bukan tag release baru yang telah diterbitkan.
 
-> **Status repository (November 2026):** Fitur POS, Smart Assistant Owner V20, pembaruan AI P1, dan antarmuka responsif V14 telah diintegrasikan ke `main` (PR [#37](https://github.com/Satar2007/Proyek-Informatika/pull/37)). Fitur prediksi statistik sudah tersedia; kualitas prediksi tetap bergantung pada data historis, bukan jaminan akurasi bisnis nyata. Pelatihan atau fine-tuning model Qwen3 menggunakan data toko **tidak** dilakukan.
+## Fitur utama
 
-## Fitur Aplikasi
-
-| Peran | Area yang ditampilkan dalam project |
+| Modul | Kemampuan |
 | :-- | :-- |
-| **Kasir** | Pemilihan menu & pesanan, pencatatan transaksi, pilihan pembayaran Cash/QRIS, presensi & izin, riwayat transaksi, laporan penjualan. |
-| **Admin** | Dashboard, pengelolaan menu, log stok, pengaturan shift, pengajuan izin, pengelolaan akun, dan riwayat transaksi. |
-| **Owner** | Dashboard bisnis, laporan penjualan, tren, perbandingan periode, performa menu, prediksi permintaan, persiapan stok, dan rekap kehadiran. |
-| **Smart Assistant** | Asisten Owner/Admin dan Kasir berbasis data POS, dengan analitik deterministik dan chatbot lokal Ollama/Qwen3 (opsional). |
-| **Responsive GUI V14** | Penyesuaian antarmuka untuk layar mobile, foldable, tablet, laptop, dan desktop berdasarkan lebar viewport. |
+| **Point of Sale** | Pencarian menu, keranjang, checkout, pembayaran Cash/QRIS Sandbox, struk, riwayat transaksi. |
+| **Inventory** | Pengelolaan menu dan kategori, harga, penyesuaian stok, reservasi dan log stok. |
+| **Business Analytics** | Dashboard, laporan harian/bulanan, ekspor laporan, tren, perbandingan periode, menu terlaris, proyeksi kebutuhan. |
+| **Workforce Management** | Shift, clock-in/clock-out, pengajuan izin, persetujuan izin, rekap kehadiran. |
+| **Account Management** | Autentikasi, akun berbasis peran, pembatasan akses dan audit perubahan role. |
+| **JIMNY Smart Assistant (JSA)** | Fakta POS terverifikasi, kalkulasi bisnis, rekomendasi berbasis aturan, forecasting, chatbot lokal opsional. |
+| **Application Security** | Validasi input, kontrol akses, integritas pembayaran, checkout idempotency, mitigasi SQL injection/XSS, rate limiting dan security logging. |
 
-## Smart Assistant Owner V20 & AI Lokal
+### Hak akses pengguna
 
-JIMNY Smart Assistant menyatukan tiga kemampuan yang perlu dibedakan:
+| Peran | Fokus utama |
+| :-- | :-- |
+| **Owner** | Dashboard Owner, analitik bisnis, laporan dan transaksi sesuai otorisasi, rekap kehadiran; tidak mengoperasikan POS atau dashboard Admin. |
+| **Admin** | Dashboard Admin, POS, menu dan stok, shift, izin, manajemen akun dan audit role. |
+| **Kasir** | POS, pembayaran, transaksi sesuai otorisasi, absensi, izin, dan analitik operasional sesuai cakupan akun. |
 
-1. **Analitik deterministik Laravel/MySQL:** KPI penjualan, transaksi lunas, nilai rata-rata transaksi, tren harian, dan perbandingan dua periode. Untuk ringkasan historis Owner, hanya transaksi `status=success` dan `payment_status=paid` yang dihitung; **penjualan sebelum pajak** = `total - diskon`, sedangkan uang tertagih menggunakan `grand_total`.
-2. **Sistem pendukung keputusan berbasis aturan:** prioritas operasional untuk kesegaran data, penurunan penjualan/menu, dan kecukupan stok. Saran bukan eksekusi pembelian atau perubahan stok otomatis.
-3. **Chatbot AI lokal:** Laravel mengirim pertanyaan dan fakta POS yang telah dihitung ke model `qwen3:4b-instruct` melalui Ollama. Model membantu merangkai penjelasan dalam bahasa Indonesia, **bukan sumber angka penjualan**. Ketika Ollama tidak tersedia, tersedia jalur respons cadangan berbasis Laravel/POS.
+Registrasi publik dinonaktifkan. Hak akses tidak hanya ditentukan oleh tampilan antarmuka, tetapi diperiksa melalui middleware dan controller di backend.
 
-Akses disesuaikan dengan peran: Owner/Admin dapat melihat analitik bisnis, sedangkan Kasir dibatasi pada data operasional sesuai otorisasi. Untuk pertanyaan Kasir tentang penjualan hari ini, sistem dapat menjawab secara langsung dari query POS tanpa bergantung pada model bahasa.
+## Arsitektur sistem
 
-### Prediksi permintaan dan persiapan stok
+```mermaid
+flowchart TD
+    U[Owner / Admin / Kasir] --> UI[Blade + Tailwind CSS + JavaScript]
+    UI --> AUTH[Laravel routes + auth + role middleware]
+    AUTH --> POS[POS / Payment / Stock]
+    AUTH --> OPS[Menu / Account / Attendance]
+    AUTH --> BI[Reporting / Analytics]
+    AUTH --> JSA[Smart Assistant controllers]
+    POS --> DB[(MySQL)]
+    OPS --> DB
+    BI --> DB
+    POS --> MT[Midtrans Sandbox]
+    MT --> WH[Verified payment notification]
+    WH --> POS
+    JSA --> FACT[Deterministic facts / calculation / context guards]
+    FACT --> DB
+    JSA --> AI[Ollama local inference]
+    JSA --> FALL[POS fallback]
+    DB -. approved aggregate export .-> ML[Python learning / evaluation pipeline]
+    ML -. reviewed candidate artifacts .-> AI
+```
 
-Modul Owner V20 melakukan peramalan deret waktu dari transaksi historis, mengisi hari tanpa transaksi dengan nol dan membatasi ringkasan historis pada **hari kalender yang telah selesai**. Dua kandidat metode yang tersedia adalah:
+Diagram menunjukkan integrasi konseptual, bukan urutan pemanggilan method atau jaminan semua jalur dijalankan. Source Laravel berada dalam [`jimny-coffee/`](jimny-coffee/); proses learning dan eksperimen AI berada dalam [`jimny-coffee/scripts/`](jimny-coffee/scripts/).
 
-- **Moving Average 28 hari (`mean28`)** sebagai baseline.
-- **Weekday Blend**: `0,7 × rata-rata hari mingguan yang sama + 0,3 × rata-rata 28 hari` untuk menangkap pola mingguan.
+## JIMNY Smart Assistant
 
-Metode dipilih berdasarkan evaluasi kesalahan pada jendela historis terdahulu; jendela terakhir digunakan untuk pemeriksaan terpisah (*holdout*). Sistem melaporkan **galat absolut**, rentang **skenario**, dan catatan keterbatasan. Rentang tersebut **bukan** interval probabilitas terkalibrasi.
+JSA menggabungkan analitik deterministik, sistem pendukung keputusan dan model bahasa lokal. Angka bisnis tetap bersumber dari query dan kalkulasi aplikasi, bukan dari tebakan LLM.
 
-Rekomendasi persiapan stok per menu menggunakan rumus `maks(0, pembulatan ke atas prediksi kebutuhan 7 hari + stok minimum - stok tersedia)`. Ini adalah rekomendasi **porsi/menu**, bukan perhitungan otomatis bahan baku dan bukan perintah pembelian.
+| Lapisan | Implementasi |
+| :-- | :-- |
+| **Live POS facts** | `JsaLiveFactResponder`: stok menu aktif, penerimaan hari ini, dan tiga menu terlaris selama tujuh hari terakhir untuk intent yang didukung. |
+| **Business calculation** | `JsaBusinessCalculator`, `JsaExplicitChangeResponder`, `JsaVerifiedPeriodComparison`. |
+| **Analytics & decisions** | `JsaAnalyticsService`, `JsaDecisionService`, `JimnyOwnerV20Service`. |
+| **Context & answer integrity** | `JsaConversationContext`, `JsaInferenceGuard`, `JsaAnswerValidator`. |
+| **Local inference** | `JimnyLocalAiController` dan `JimnyOwnerV20Controller` menggunakan Ollama pada `127.0.0.1:11434`, dengan alias model `jimny-qwen3:adaptive`. |
+| **Offline engineering** | Script pengelolaan dataset, forecasting, Random Forest eksperimental, LoRA/QLoRA, semantic gate, promotion gate dan unified learning. |
 
-> **Keterbatasan data:** Dataset pengembangan dapat mencakup transaksi sintetis/dummy. Performa prediksi pada data tersebut tidak membuktikan akurasi operasional coffee shop nyata. Tidak adanya transaksi juga bisa berarti toko tutup atau pencatatan belum masuk. Owner perlu memverifikasi kesegaran data sebelum mengambil keputusan.
+Dokumentasi lengkap: [JSA & AI Engineering](jimny-coffee/docs/SMART-ASSISTANT.md), termasuk alur inference, lifecycle model, evaluasi, dan batasan learning.
 
-### Menjalankan chatbot lokal (opsional)
+### Contoh pertanyaan
 
-Jika ingin menggunakan jawaban AI generatif, pasang [Ollama](https://ollama.com/) pada komputer atau server yang menjalankan Laravel, lalu siapkan model yang digunakan source saat ini:
+| Pertanyaan | Sumber jawaban untuk intent yang cocok |
+| :-- | :-- |
+| `stok tubruk` | Stok menu aktif dengan pencocokan nama dari POS. |
+| `penerimaan harian` | Transaksi sukses dan lunas hari ini; penerimaan menggunakan `grand_total`, penjualan sebelum pajak menggunakan `total - diskon`. |
+| `3 menu terlaris 7 hari terakhir` | Agregasi jumlah porsi transaksi sukses dan lunas dalam jendela tujuh hari. |
+
+Untuk Kasir, agregasi transaksi dibatasi pada akun sendiri; Owner/Admin dapat mengakses cakupan bisnis sesuai otorisasi. Jika data gagal dibaca, respons tidak menganggap nilai yang belum diketahui sebagai nol. Tidak semua pertanyaan bebas memperoleh label terverifikasi.
+
+### Forecasting dan pengelolaan model
+
+- Owner V20 membandingkan Moving Average 28 hari dan Weekday Blend, dengan evaluasi historis dan holdout. Saran restok merupakan estimasi porsi menu, bukan instruksi pembelian atau perubahan stok otomatis.
+- Model utama pada runtime lokal tim adalah `jimny-qwen3:adaptive`. Tag Small, Security Candidate dan Rollback merupakan bagian eksperimen pengembangan; kandidat bukan otomatis model produksi. Bobot model hasil pengembangan tidak tersedia melalui GitHub Clone.
+- Pipeline learning mendukung snapshot data dan pembaruan konteks offline. Mode `Run-JsaUnified.ps1 -DailyOnly` tidak menjalankan QLoRA bulanan. Keberhasilan pembaruan konteks tidak membuktikan perubahan bobot atau peningkatan kualitas inference.
+- Dataset pengembangan dapat mencakup data sintetis. Hasil benchmark atau forecasting pada data tersebut tidak menjamin akurasi bisnis nyata. Lihat [Quality Gate V3](jimny-coffee/docs/JSA-Quality-Gate-V3.md) dan [Semantic Gate](jimny-coffee/docs/JSA-Semantic-Gate-Fase5.md) untuk dokumentasi fase evaluasi.
+
+## Keamanan aplikasi
+
+| Area | Perlindungan yang dikembangkan |
+| :-- | :-- |
+| Authentication & authorization | Role middleware, pemeriksaan akses objek, pembatasan registrasi publik, rate limiting dan audit role. |
+| SQL injection & XSS | Parameter binding pada query terkait, escaping output dan pengamanan rendering POS/stream AI. |
+| Payment integrity | Validasi status dan signature, secret notifikasi terpisah, lock bersama, pencegahan pembayaran duplikat dan penanganan pembatalan Snap. |
+| Checkout & inventory | Idempotency, transaksi database, reservasi stok dan penanganan concurrency/deadlock. |
+| Session & HTTP headers | CSRF, konfigurasi session, nosniff, frame restrictions, referrer/permissions policy, CSP report-only atau opt-in enforcement. |
+| Operational safety | Pemisahan database pengujian, pembatasan seeder, security event logging dan panduan recovery. |
+| AI security | Pembatasan role, isolasi konteks/simulasi dan validasi fakta bisnis. |
+
+CSP enforcement sudah diuji pada halaman tertentu di staging HTTP, tetapi konfigurasi default source masih report-only. TLS, secure cookies pada deployment HTTPS, HSTS, kompatibilitas QRIS pihak ketiga dan penerimaan produksi tetap memerlukan validasi. Tidak ada klaim bahwa aplikasi bebas kerentanan.
+
+Panduan lengkap: [Application Security](jimny-coffee/docs/APPLICATION-SECURITY.md) · [Kebijakan pelaporan kerentanan](SECURITY.md).
+
+## Technology stack
+
+| Area | Teknologi |
+| :-- | :-- |
+| Backend | PHP, Laravel **13.44.1** (lockfile), Eloquent, Breeze scaffolding |
+| Database | MySQL; MySQL 8.0.30 tercatat pada audit lokal terdahulu |
+| Frontend | Blade, Tailwind CSS **3.4.19**, Alpine CSP **3.15.12**, SweetAlert2 **11.26.26** |
+| Build | Composer, npm, Vite **8.3.8** |
+| Payment | Midtrans PHP SDK (`^2.6`), QRIS Sandbox |
+| AI & ML | Python, Ollama, Qwen3, pipeline evaluasi/learning |
+| QA | PHPUnit **12.5.26**, Node.js tests, Python unittest, Playwright pada staging terpisah |
+| Collaboration | Git, GitHub, pull requests, GitHub Actions |
+
+Versi bernomor penuh di atas berasal dari lockfile. Rentang versi adalah constraint, bukan versi runtime yang terdeteksi di setiap perangkat.
+
+## Preview aplikasi
+
+<table>
+  <tr><th>Kasir / Point of Sale</th><th>Owner / Business Dashboard</th></tr>
+  <tr><td><img src="docs/screenshots/02-kasir-pos.webp" alt="Preview historis POS" width="100%" /></td><td><img src="docs/screenshots/06-owner-dashboard.webp" alt="Preview historis Owner" width="100%" /></td></tr>
+  <tr><th>Admin Dashboard</th><th>Menu &amp; Inventory</th></tr>
+  <tr><td><img src="docs/screenshots/11-admin-dashboard.webp" alt="Preview historis Admin" width="100%" /></td><td><img src="docs/screenshots/13-admin-kelola-menu.webp" alt="Preview historis pengelolaan menu" width="100%" /></td></tr>
+</table>
+
+> **Preview historis — September 2026.** Gambar ini mempertahankan dokumentasi antarmuka yang telah tersedia sebelumnya. Angka pada gambar bukan data operasional terkini; tampilan dapat berbeda dari baseline aplikasi saat ini.
+
+[Indeks preview dan panduan screenshot](docs/screenshots/README.md)
+
+## Quick Start
+
+Panduan ini khusus **instalasi baru dari GitHub Clone**, menggunakan database lokal kosong dan konfigurasi milik pengguna. Gunakan PHP 8.5, Composer 2, Node.js 22.12+ (seri 22), MySQL 8 dan Git. PHP minimal berdasarkan lockfile adalah 8.4.1; tetap jalankan `composer check-platform-reqs`.
 
 ```powershell
-ollama pull qwen3:4b-instruct
-ollama list
-```
-
-Pastikan server Ollama aktif pada `http://127.0.0.1:11434` (misalnya melalui layanan Ollama atau `ollama serve` apabila belum berjalan). Source AI V20 menggunakan endpoint lokal `/api/chat`; **jangan menganggap `127.0.0.1` merujuk ke perangkat pengguna browser** bila Laravel berjalan pada mesin/server lain. Tanpa layanan Ollama, fitur POS/analitik tetap dapat digunakan; respons chatbot generatif akan beralih ke fallback sesuai endpoint.
-
-### GUI responsif V14
-
-Styling V14 diintegrasikan melalui layout dan komponen Blade, dengan stylesheet `jimny-coffee/public/css/jimny-responsive-v14.css` serta komponen `jimny-coffee/resources/views/components/jimny-responsive-v14.blade.php`. Gunakan Chrome/Edge DevTools untuk memeriksa viewport mobile, foldable, tablet, dan desktop; validasi kode tidak otomatis menjamin setiap ukuran layar bebas overflow.
-
-## Preview Antarmuka
-
-### Halaman Login
-
-<img src="docs/screenshots/01-login.webp" alt="Halaman login JIMNY COFFEE" width="100%" />
-
-### Kasir / Point of Sale
-
-<img src="docs/screenshots/02-kasir-pos.webp" alt="Tampilan kasir dan pencatatan pesanan" width="100%" />
-
-### Dashboard Owner
-
-<img src="docs/screenshots/06-owner-dashboard.webp" alt="Dashboard Owner: ringkasan omzet, transaksi, dan menu terlaris" width="100%" />
-
-### Dashboard Admin
-
-<img src="docs/screenshots/11-admin-dashboard.webp" alt="Dashboard Admin" width="100%" />
-
-### Menu, Stok & Shift
-
-| Kelola menu | Log stok |
-| :--: | :--: |
-| <img src="docs/screenshots/13-admin-kelola-menu.webp" alt="Pengelolaan menu" width="100%" /> | <img src="docs/screenshots/14-admin-log-stok.webp" alt="Log stok" width="100%" /> |
-
-| Kelola shift | Kelola akun |
-| :--: | :--: |
-| <img src="docs/screenshots/15-admin-kelola-shift.webp" alt="Pengelolaan shift" width="100%" /> | <img src="docs/screenshots/17-admin-kelola-akun.webp" alt="Pengelolaan akun" width="100%" /> |
-
-### Laporan & Aktivitas
-
-| Laporan penjualan | Riwayat transaksi |
-| :--: | :--: |
-| <img src="docs/screenshots/07-owner-laporan-penjualan.webp" alt="Laporan penjualan Owner" width="100%" /> | <img src="docs/screenshots/09-owner-riwayat-transaksi.webp" alt="Riwayat transaksi Owner" width="100%" /> |
-
-<details>
-<summary><strong>Lihat galeri tampilan lainnya (9 screenshot)</strong></summary>
-
-<br />
-
-| Tampilan | Preview |
-| :-- | :-- |
-| Presensi & izin Kasir | <img src="docs/screenshots/03-kasir-presensi-izin.webp" alt="Presensi dan izin Kasir" width="100%" /> |
-| Riwayat transaksi Kasir | <img src="docs/screenshots/04-kasir-riwayat-transaksi.webp" alt="Riwayat transaksi Kasir" width="100%" /> |
-| Laporan penjualan Kasir | <img src="docs/screenshots/05-kasir-laporan-penjualan.webp" alt="Laporan penjualan Kasir" width="100%" /> |
-| Analitik penjualan Owner | <img src="docs/screenshots/08-owner-analitik-penjualan.webp" alt="Analitik penjualan Owner" width="100%" /> |
-| Rekap kehadiran Owner | <img src="docs/screenshots/10-owner-rekap-kehadiran.webp" alt="Rekap kehadiran Owner" width="100%" /> |
-| POS Admin | <img src="docs/screenshots/12-admin-pos.webp" alt="POS Admin" width="100%" /> |
-| Pengajuan izin Admin | <img src="docs/screenshots/16-admin-pengajuan-izin.webp" alt="Pengajuan izin Admin" width="100%" /> |
-| Riwayat transaksi Admin | <img src="docs/screenshots/18-admin-riwayat-transaksi.webp" alt="Riwayat transaksi Admin" width="100%" /> |
-| Analitik penjualan Admin | <img src="docs/screenshots/19-admin-analitik-penjualan.webp" alt="Analitik penjualan Admin" width="100%" /> |
-
-</details>
-
-> Screenshot menunjukkan antarmuka pada saat pengambilan gambar. Angka penjualan, stok, dan transaksi yang terlihat merupakan contoh tampilan, bukan data operasional terkini.
-
-## Teknologi
-
-- **Backend:** PHP & Laravel
-- **Database:** MySQL
-- **Frontend:** Blade, Tailwind CSS, CSS, dan JavaScript
-- **Build tools:** Composer, NPM, dan Vite
-- **AI lokal opsional:** Ollama + Qwen3 4B Instruct
-- **Analitik / forecasting:** Laravel SQL aggregation, rule-based recommendations, Moving Average 28 hari, Weekday Blend, evaluasi holdout
-- **Kolaborasi:** Git & GitHub (branch dan pull request)
-
-## Menjalankan Project
-
-> Setelah seluruh source code tersedia, ikuti langkah berikut untuk
-> menyiapkan project JIMNY COFFEE pada komputer lokal. Pastikan PHP,
-> Composer, Node.js/NPM, Laragon, dan MySQL telah terpasang.
-
-------------------------------------------------------------------------
-
-### Persyaratan Sistem
-
-Pastikan perangkat memiliki:
-
-  Komponen        Keterangan
-  --------------- -------------------------------
-  PHP             Sesuai kebutuhan Laravel
-  Composer        Dependency Laravel
-  Node.js & NPM   Build frontend
-  Laragon         Local development environment
-  MySQL           Database aplikasi
-  Git             Source code management
-
-Cek instalasi:
-
-``` bash
-php -v
-composer -v
-node -v
-npm -v
-mysql --version
-```
-
-------------------------------------------------------------------------
-
-### 1. Menyalakan Laragon
-
-Buka aplikasi **Laragon**.
-
-Pastikan:
-
-MySQL aktif\
-Apache/Nginx dapat diaktifkan jika diperlukan
-
-Laragon digunakan untuk menyediakan environment Laravel dan database
-MySQL lokal.
-
-------------------------------------------------------------------------
-
-### 2. Masuk ke Folder Project
-
-Buka PowerShell atau Terminal.
-
-Dari **root repository**, masuk terlebih dahulu ke folder aplikasi Laravel:
-
-```powershell
-Set-Location .\jimny-coffee
-Test-Path .\artisan
-```
-
-Perintah `Test-Path` harus menghasilkan `True`. File `artisan`, `composer.json`, `package.json`, dan `.env.example` berada **di dalam `jimny-coffee/`**, bukan di root Git repository.
-
-------------------------------------------------------------------------
-
-### 3. Install Dependency Project
-
-Install dependency backend Laravel:
-
-``` bash
+git clone -b main https://github.com/Satar2007/Proyek-Informatika.git
+cd Proyek-Informatika\jimny-coffee
+if (-not (Test-Path '.env')) { Copy-Item '.env.example' '.env' }
 composer install
-```
-
-Install dependency frontend (gunakan lockfile bila tersedia):
-
-```bash
+composer check-platform-reqs
 npm ci
-```
-
-Jika `package-lock.json` tidak tersedia atau lockfile perlu dibuat untuk pengembangan, gunakan `npm install` sebagai alternatif.
-
-------------------------------------------------------------------------
-
-### 4. Konfigurasi Environment (.env)
-
-Jika file `.env` belum tersedia, buat dari `.env.example`.
-
-Windows PowerShell:
-
-``` powershell
-if (-not (Test-Path '.env')) {
-    Copy-Item '.env.example' '.env'
-}
-```
-
-Generate application key:
-
-``` bash
-php artisan key:generate
-```
-
-------------------------------------------------------------------------
-
-### 5. Konfigurasi Database
-
-Buka file:
-
-    .env
-
-Atur konfigurasi database:
-
-``` env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=satar_integrated
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-Catatan:
-
--   Pada Laragon default, username MySQL biasanya `root`
--   Password biasanya kosong
--   Jika MySQL menggunakan password, sesuaikan dengan konfigurasi lokal
--   `satar_integrated` di atas **hanya contoh nama database**; sesuaikan dengan database yang benar pada komputer masing-masing (misalnya `satar_acceptance` pada lingkungan pengujian lokal tertentu). Jangan pernah mengunggah `.env` pribadi.
-
-------------------------------------------------------------------------
-
-### 6. Membuat Database Lokal
-
-Buka salah satu:
-
--   HeidiSQL
--   SQLyog
--   phpMyAdmin Laragon
-
-Buat database:
-
-``` sql
-CREATE DATABASE satar_integrated
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
-```
-
-Tidak perlu membuat tabel secara manual karena tabel dibuat melalui
-migration Laravel.
-
-------------------------------------------------------------------------
-
-### 7. Membersihkan Cache Laravel
-
-Setelah mengubah `.env`, jalankan:
-
-``` bash
-php artisan optimize:clear
-```
-
-------------------------------------------------------------------------
-
-### 8. Verifikasi Database Laravel
-
-Pastikan Laravel membaca database yang benar:
-
-``` bash
-php artisan tinker --execute="echo config('database.connections.mysql.database');"
-```
-
-Hasil harus **sama dengan nilai `DB_DATABASE` yang kamu atur di `.env`**. Tidak ada keharusan memakai nama `satar_integrated`. Jika hasil berbeda, periksa `.env` dan cache konfigurasi Laravel.
-
-------------------------------------------------------------------------
-
-### 9. Migration dan Seeder (khusus database baru)
-
-**Penting:** migrasi dan seeder dapat membuat atau mengubah data. Jangan menjalankan `migrate`, `migrate --seed`, atau seeder pada database POS yang sudah terisi tanpa backup dan persetujuan tim.
-
-Untuk **database baru yang benar-benar kosong**, periksa dahulu migration dan daftar seeder yang akan dijalankan. Setelah disetujui:
-
-```bash
-php artisan migrate
-```
-
-Seeder akun/menu awal dijalankan secara terpisah hanya bila dibutuhkan pada lingkungan pengembangan. **Jangan menjalankan seeder transaksi dummy pada database operasional.** Untuk memeriksa kondisi database yang sudah ada tanpa mengubahnya:
-
-```bash
-php artisan migrate:status
-```
-
-> Database MySQL yang diakses melalui SQLyog adalah database yang sama dengan koneksi Laravel. SQLyog merupakan aplikasi administrasi MySQL, bukan jenis database tersendiri.
-
-------------------------------------------------------------------------
-
-### Konfigurasi Midtrans Sandbox
-
-#### Penting
-
-Fitur pembayaran QRIS **tidak dapat digunakan apabila pemilik project
-belum membuat credential Midtrans sendiri.**
-
-Pemilik project harus membuat akun Midtrans dan memasukkan:
-
--   Server Key
--   Client Key
-
-ke dalam file `.env`.
-
-Dashboard Midtrans:
-
-    https://dashboard.midtrans.com
-
-Tambahkan:
-
-``` env
-MIDTRANS_IS_PRODUCTION=false
-
-MIDTRANS_SERVER_KEY=isi_server_key_midtrans
-MIDTRANS_CLIENT_KEY=isi_client_key_midtrans
-```
-
-Jangan membagikan:
-
--   Server Key
--   Client Key
--   APP_KEY
--   File `.env`
-
-ke repository publik.
-
-------------------------------------------------------------------------
-
-### Midtrans Webhook Notification
-
-Endpoint pembayaran:
-
-``` text
-POST /midtrans/notification
-```
-
-digunakan untuk menerima perubahan status transaksi dari Midtrans.
-
-Untuk pengujian lokal, gunakan tunnel HTTPS karena Midtrans tidak dapat
-mengakses localhost secara langsung.
-
-Contoh:
-
-``` bash
-ngrok http 8000
-```
-
-Kemudian masukkan:
-
-    https://domain-tunnel.example/midtrans/notification
-
-sebagai Payment Notification URL pada Midtrans Sandbox.
-
-------------------------------------------------------------------------
-
-### 10. Build Frontend
-
-Mode development:
-
-``` bash
-npm run dev
-```
-
-Build production:
-
-``` bash
 npm run build
 ```
 
-------------------------------------------------------------------------
+Setelah itu, ikuti [panduan instalasi lengkap](jimny-coffee/docs/INSTALLATION.md) untuk membuat database baru, mengatur `.env`, membuat APP_KEY pada instalasi baru, menjalankan migration, dan menyiapkan akun lokal melalui seeder opt-in. Jangan menjalankan migration atau seeder pada database yang sudah berisi data tanpa peninjauan dan backup.
 
-### 11. Menjalankan Aplikasi
+Setelah konfigurasi dan inisialisasi database selesai:
 
-Jalankan Laravel:
-
-``` bash
-php artisan serve
+```powershell
+php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Buka browser:
+Buka <http://127.0.0.1:8000>. AI generatif lokal dan Midtrans Sandbox bersifat opsional; panduan lengkap menjelaskan keduanya, termasuk perbedaan model dasar dan model hasil pengembangan. Source publik tidak menyertakan kredensial, data operasional, atau bobot model hasil pengembangan.
 
-    http://127.0.0.1:8000
+## Pengujian dan validasi
 
-------------------------------------------------------------------------
+| Bukti pengujian | Hasil yang dilaporkan | Lingkup |
+| :-- | :-- | :-- |
+| R8 regression | 551/551 PASS (275 Laravel, 70 JS, 206 Python) | Baseline R8, sebelum PR #56–#57; bukan hasil full-suite ulang pada HEAD terbaru. |
+| PR #56 targeted regression | 126/126 PASS | 37 PHP, 72 JS, 17 Python; perbaikan live facts dan UI. |
+| PR #57 targeted regression | 2 PASS, 30 assertions | Pertanyaan POS singkat; dilengkapi verifikasi browser lokal Kasir. |
+| R10 guest browser | 11/11 PASS | Login guest, akses terlarang, viewport mobile. |
+| R10 authenticated staging | 37 PASS, 0 FAIL, 4 SKIP | Pemeriksaan role, HTTP, CSP, JavaScript dan aset lokal pada source PR #57; exit 0. |
+| R11 bounded GET | 5/10 worker PASS; 25 worker melampaui batas p95 uji 2,5 detik | PHP development server, bukan benchmark kapasitas produksi. |
 
-### Akun Login Awal
+Angka di atas berasal dari log pengujian lokal tim 6 Desember 2026; laporan lengkap privat tidak disertakan dalam Git. Suite tidak dijumlahkan karena lingkup dapat tumpang tindih. Pengujian R10 tidak mencakup mutasi checkout/absensi, seluruh aset pihak ketiga, atau HTTPS LAN. R9–R15 belum seluruhnya selesai. CI pada setiap commit perlu diperiksa di [GitHub Actions](https://github.com/Satar2007/Proyek-Informatika/actions).
 
-Tersedia role **Owner, Admin, dan Kasir**. Akun uji hanya dibuat sesuai kebutuhan pada **database pengembangan yang terisolasi**, mengikuti seeder yang dipakai tim. Jangan memublikasikan kredensial aktif atau mengandalkan password default pada lingkungan operasional.
+Panduan reproduksi, cakupan CI, hasil historis dan batasan pengujian: [Testing & Quality Assurance](jimny-coffee/docs/TESTING.md). Gunakan clone dan database testing terisolasi; suite PHP dapat mengubah skema dan data.
 
-------------------------------------------------------------------------
+## Struktur repository
 
-### Pengujian QRIS
-
-Alur pengujian:
-
-1.  Login sebagai Kasir
-2.  Pilih menu
-3.  Buat transaksi
-4.  Pilih pembayaran QRIS
-5.  Sistem membuat transaksi Midtrans Sandbox
-6.  Simulasikan pembayaran
-
-Simulator QRIS:
-
-    https://simulator.sandbox.midtrans.com/qris/index
-
-------------------------------------------------------------------------
-
-### Troubleshooting dan verifikasi
-
-Jika terjadi error, jangan langsung mengubah source code.
-
-Jalankan perintah **baca-saja** berikut dari folder `jimny-coffee`:
-
-```bash
-php artisan tinker --execute="echo config('database.connections.mysql.database');"
-php artisan migrate:status
-php artisan about
-php artisan route:list --path=smart-assistant
+```text
+Proyek-Informatika/
+├── .github/workflows/          # Continuous integration
+├── docs/                       # Visual, panduan, dan arsip proyek
+├── jimny-coffee/
+│   ├── app/                    # Controllers, models, services, middleware
+│   ├── bootstrap/ & config/     # Bootstrap dan konfigurasi
+│   ├── database/               # Migration, factories, seeders
+│   ├── public/ & resources/    # Aset UI dan Blade/JavaScript
+│   ├── routes/                 # Web, auth, console routes
+│   ├── scripts/                # AI/ML, learning, evaluasi, monitoring
+│   ├── tests/                  # Unit, feature, JS dan regression
+│   └── docs/                   # Dokumen teknis pengembangan
+└── README.md
 ```
 
-Untuk memeriksa kompilasi Blade, jalankan `php artisan view:cache`. Perintah ini mengubah **cache view lokal saja**, bukan database POS.
+`vendor/`, `node_modules/`, `public/build/`, `.env`, bobot Ollama dan aset runtime JSA privat tidak otomatis tersedia dari clone. Jangan commit data transaksi, hash password, konfigurasi mesin, backup, atau credential ke repository publik.
 
-Unit/feature tests Laravel sebaiknya dijalankan menggunakan **database testing terisolasi**. Jangan mengarahkan suite pengujian yang mungkin melakukan write/refresh database ke database transaksi aktif.
+## Dokumentasi
 
-------------------------------------------------------------------------
+Panduan instalasi dan dokumentasi teknis:
 
-## Catatan Keamanan
+| Topik | Dokumen |
+| :-- | :-- |
+| Preview aplikasi | [Visual documentation](docs/screenshots/README.md) |
+| Instalasi dari GitHub | [Installation guide](jimny-coffee/docs/INSTALLATION.md) · [README aplikasi](jimny-coffee/README.md) |
+| Arsitektur dan ERD | [System architecture](jimny-coffee/docs/ARCHITECTURE.md) · [Database & ERD](jimny-coffee/docs/DATABASE.md) |
+| Testing & QA | [Test inventory, CI, and validation](jimny-coffee/docs/TESTING.md) |
+| Deploy lokal | [Deployment readiness](jimny-coffee/docs/deployment-readiness.md) |
+| CSP | [CSP enforcement readiness](jimny-coffee/docs/csp-enforcement-readiness.md) |
+| Security | [Application Security](jimny-coffee/docs/APPLICATION-SECURITY.md) · [Security policy](SECURITY.md) · [Security patch R3](jimny-coffee/docs/JIMNY-SECURITY-PATCH-R3.md) · [Security logging](jimny-coffee/docs/security-logging.md) |
+| Backup & recovery | [Disaster recovery](jimny-coffee/docs/disaster-recovery.md) |
+| AI learning | [AutoLearning Fase 3](jimny-coffee/docs/JSA-Qwen3-AutoLearning-Fase3.md) · [Balanced Training](jimny-coffee/docs/JSA-Balanced-Training-Fase6.md) |
+| AI validation | [Explicit calculator](jimny-coffee/docs/JSA-Fase8-Explicit-Calculator.md) · [Quality Gate V3](jimny-coffee/docs/JSA-Quality-Gate-V3.md) · [Review Gate](jimny-coffee/docs/JSA-Fase9C-Review-Gate.md) |
+| Release | [Changelog](CHANGELOG.md) · [Draft release notes](docs/RELEASE-NOTES-v3.0.0.md) |
+| Kontribusi | [Contribution guide](CONTRIBUTING.md) · [GitHub Pages source](docs/index.html) |
+| Kontribusi historis | [Bukti Week 1](docs/progress/week-01/) |
+| Panduan lama | [README lengkap sebelumnya](docs/guides/README-LENGKAP.md) · [Arsip legacy](docs/legacy/) |
 
-Jangan membagikan file:
+Dokumen lama dipertahankan sebagai catatan fase pengembangan; versi, status atau perintah lama tidak otomatis berlaku untuk baseline sekarang. Dokumentasi historis bukan pengganti panduan instalasi untuk baseline ini.
 
-    .env
+## Riwayat pengembangan
 
-karena dapat berisi:
+| Milestone | Perubahan |
+| :-- | :-- |
+| `v2.0-superset-final` | Tag historis 30 September 2026, commit `df6c96c`. |
+| [PR #42](https://github.com/Satar2007/Proyek-Informatika/pull/42) | Payment, stock, account audit dan JSA. |
+| [PR #43](https://github.com/Satar2007/Proyek-Informatika/pull/43) | SQL injection hardening. |
+| [PR #55](https://github.com/Satar2007/Proyek-Informatika/pull/55) | R8 local release candidate. |
+| [PR #56](https://github.com/Satar2007/Proyek-Informatika/pull/56) | Verifikasi fakta POS, konsolidasi AI dan perlindungan offline learning. |
+| [PR #57](https://github.com/Satar2007/Proyek-Informatika/pull/57) | Dukungan pertanyaan live POS singkat. |
 
--   APP_KEY Laravel
--   Credential database
--   Credential Midtrans
--   Token sesi, backup `.env`, dan hasil ekspor database lengkap `.xlsx` (dapat berisi data pengguna dan pembayaran)
+Kandidat tag berikutnya adalah `v3.0.0-final-superset`, belum diterbitkan. Lihat [changelog](CHANGELOG.md) dan [draft release notes](docs/RELEASE-NOTES-v3.0.0.md). Publikasi menunggu validasi dokumentasi dan review tim; tag historis tidak diganti. GitHub Pages adalah situs statis dokumentasi, bukan bukti bahwa Laravel/MySQL sudah di-host secara online.
 
-Gunakan:
+## Kontributor tim
 
-    .env.example
+Proyek kolaborasi Informatika — Universitas Sanata Dharma. Pembagian berikut mengikuti dokumentasi tim sebelumnya; bukti pekerjaan per anggota dapat dilihat pada [arsip progress](docs/progress/).
 
-sebagai template konfigurasi.
+| Anggota | Kontribusi utama |
+| :-- | :-- |
+| [Rafael Paskah Bintang Pinasthi](https://github.com/Satar2007) | Integrasi proyek, pembayaran, stok, AI integration, testing dan CI. |
+| [Dion](https://github.com/dion1727) | Point of Sale dan kasir. |
+| [Andika (Dika)](https://github.com/Tayzarrr) | Laporan penjualan dan JSA Intelligence. |
+| Afrino Alka Daraya | Shift, absensi dan pengajuan izin. |
+| Valentinus | Autentikasi, manajemen akun dan dokumentasi. |
 
-------------------------------------------------------------------------
+Kontribusi dilakukan melalui branch dan pull request sesuai [panduan kontribusi](CONTRIBUTING.md). Gunakan perubahan kecil yang dapat direview, hindari commit rahasia dan jangan menjalankan pengujian destruktif pada data operasional.
 
-## Dokumentasi Pendukung (Arsip)
-
-Dokumentasi teknis dari tahap pengembangan sebelumnya:
-
-- [Panduan Kasir Compact](docs/legacy/README-KASIR-COMPACT.md)
-- [Pembaruan Antarmuka](docs/legacy/README-PEMBARUAN-UI.md)
-- [Panduan Sidebar dan GUI](docs/legacy/README-SIDEBAR-GUI.md)
-- [Dokumentasi Tema Ember](docs/legacy/README-TEMA-EMBER.md)
-- [Dokumentasi Smart System](docs/legacy/SMART_SYSTEM.md)
-
-> Dokumen dalam folder ini merupakan arsip pengembangan. Untuk status fitur terbaru, gunakan README utama dan source code pada branch main.
+---
 
 <div align="center">
-
-**JIMNY COFFEE** · Project kolaborasi Informatika
-
+  <strong>JIMNY COFFEE</strong><br />
+  <sub>Software Engineering · Business Intelligence · Local AI · Application Security</sub><br />
+  <sub>Proyek akademik Informatika — Universitas Sanata Dharma</sub>
 </div>
-
-## Kontributor Tim
-
-JIMNY COFFEE dikembangkan secara kolaboratif oleh mahasiswa Informatika Universitas Sanata Dharma.
-
-| Nama | Kontribusi Utama |
-| --- | --- |
-| [Rafael Paskah Bintang Pinasthi](https://github.com/Satar2007) | Integrasi proyek, pembayaran, stok, testing, dan CI/CD |
-| [Dion](https://github.com/dion1727) | Point of Sale (POS) dan kasir |
-| [Andika (Dika)](https://github.com/Tayzarrr) | Laporan penjualan dan JSA Intelligence |
-| Afrino Alka Daraya | Shift, absensi, dan pengajuan izin |
-| Valentinus | Autentikasi, manajemen akun, dan dokumentasi |
-
-Terima kasih kepada seluruh anggota tim yang telah berkontribusi dalam pengembangan JIMNY COFFEE.
