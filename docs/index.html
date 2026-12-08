@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>JIMNY COFFEE | GitHub Pages</title>
-    <meta name="description" content="Landing page JIMNY COFFEE - Smart POS, coffee shop management, analytics, dan dokumentasi sistem." />
+    <title>JIMNY Coffee | Final Engineering Superset</title>
+    <meta name="description" content="Dokumentasi JIMNY Coffee: POS, inventaris, pembayaran Sandbox, analitik bisnis, AI lokal, dan keamanan aplikasi." />
     <link rel="stylesheet" href="assets/pages/site.css" />
 </head>
 <body>
@@ -13,7 +13,7 @@
     <header class="topbar">
         <div class="brand">
             <span class="brand-kicker">JIMNY COFFEE</span>
-            <span class="brand-sub">Coffee POS · Management · Analytics</span>
+            <span class="brand-sub">POS · Business Intelligence · Local AI</span>
         </div>
 
         <nav class="nav">
@@ -28,18 +28,19 @@
     <main class="container">
         <section class="hero" id="top">
             <div class="hero-copy">
-                <p class="eyebrow">SYSTEM INTERFACE · BUILD · LEARN</p>
+                <p class="eyebrow">FINAL ENGINEERING SUPERSET · DOKUMENTASI</p>
                 <h1>JIMNY COFFEE</h1>
                 <p class="hero-tagline">
                     Smart Point of Sale, coffee shop management, sales analytics,
-                    dan fondasi Smart Assistant untuk operasional yang lebih rapi.
+                    dan JIMNY Smart Assistant berbasis fakta POS dengan AI lokal opsional.
                 </p>
 
                 <div class="hero-badges">
                     <span>Laravel</span>
                     <span>MySQL</span>
                     <span>Tailwind</span>
-                    <span>GitHub Collaboration</span>
+                    <span>Ollama / Qwen3</span>
+                    <span>Midtrans Sandbox</span>
                 </div>
 
                 <div class="hero-actions">
@@ -51,14 +52,14 @@
                 <div class="hero-status">
                     <div class="status-card">
                         <span class="status-label">Status repository</span>
-                        <strong>Repository JIMNY COFFEE</strong>
-                        <small>Smart Assistant V2 telah digabungkan ke main.</small>
+                        <strong>Baseline PR #57 · 6fecf7f</strong>
+                        <small>Kandidat aplikasi lokal; dokumentasi Desember 2026.</small>
                     </div>
 
                     <div class="status-card">
-                        <span class="status-label">Arah berikutnya</span>
-                        <strong>Machine learning prediction</strong>
-                        <small>Model prediksi machine learning belum diimplementasikan.</small>
+                        <span class="status-label">Lingkup situs</span>
+                        <strong>Dokumentasi statis</strong>
+                        <small>Bukan deployment Laravel atau MySQL online.</small>
                     </div>
                 </div>
             </div>
@@ -86,7 +87,7 @@
                         admin, dan owner. Sistem ini menangani transaksi, stok, laporan,
                         shift, izin, hingga integrasi QRIS.
                     </p>
-                    <img src="assets/readme-brown/sekilas-project.png" alt="Sekilas project JIMNY COFFEE" />
+                    <p>Proyek kolaborasi mahasiswa Informatika Universitas Sanata Dharma.</p>
                 </article>
 
                 <article class="panel">
@@ -110,17 +111,17 @@
             <div class="grid three">
                 <article class="panel compact">
                     <h3>Fitur aplikasi</h3>
-                    <img src="assets/readme-brown/fitur-aplikasi.png" alt="Fitur aplikasi" />
+                    <p>Checkout Cash/QRIS Sandbox, menu dan stok, shift, izin, akun, laporan, serta Smart Assistant dengan cakupan akses sesuai role.</p>
                 </article>
 
                 <article class="panel compact">
                     <h3>Teknologi</h3>
-                    <img src="assets/readme-brown/teknologi.png" alt="Teknologi project" />
+                    <p>Laravel 13.44.1, MySQL 8 sebagai baseline CI, Blade, Tailwind CSS, Alpine CSP dan Vite.</p>
                 </article>
 
                 <article class="panel compact">
                     <h3>Technology stack</h3>
-                    <img src="assets/readme-brown/technology-stack.png" alt="Technology stack" />
+                    <p>Ollama/Qwen3 untuk inference lokal opsional; Python untuk eksperimen AI/ML dan evaluasi. Fakta bisnis dihitung oleh aplikasi.</p>
                 </article>
             </div>
         </section>
@@ -134,14 +135,14 @@
             <div class="grid two">
                 <article class="panel">
                     <h3>Tampilan sistem</h3>
-                    <p>Cuplikan ringkas halaman utama dan antarmuka sistem.</p>
-                    <img src="assets/readme-brown/preview-antarmuka.png" alt="Preview antarmuka" />
+                    <p>Dokumentasi tata letak antarmuka dari arsip proyek.</p>
+                    <p><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/docs/screenshots/README.md">Galeri screenshot historis</a>. Gambar bukan capture ulang baseline saat ini.</p>
                 </article>
 
                 <article class="panel">
                     <h3>Instalasi roadmap</h3>
                     <p>Alur singkat setup environment lokal untuk menjalankan project.</p>
-                    <img src="assets/readme-brown/installation-roadmap.png" alt="Installation roadmap" />
+                    <p><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/jimny-coffee/docs/INSTALLATION.md">Panduan clone dan instalasi lengkap</a>.</p>
                 </article>
             </div>
         </section>
@@ -155,28 +156,18 @@
             <div class="grid two">
                 <article class="panel">
                     <h3>Menjalankan project</h3>
-                    <img src="assets/readme-brown/menjalankan-project.png" alt="Menjalankan project" />
+                    <p>Mulai dari clone baru, kemudian ikuti panduan untuk menyiapkan dependensi, environment, database kosong, akun lokal, dan build frontend.</p>
                     <div class="code-block">
-<pre><code>composer install
-copy .env.example .env
-php artisan key:generate
-php artisan migrate --seed
-npm install
-npm run build
-php artisan serve</code></pre>
+<pre><code>git clone -b main https://github.com/Satar2007/Proyek-Informatika.git
+cd Proyek-Informatika/jimny-coffee</code></pre>
                     </div>
-                    <p class="note">
-                        <strong>Perhatian:</strong> Jalankan migration dan seeder hanya pada
-                        database lokal atau database pengujian yang memang disiapkan.
-                        Verifikasi konfigurasi .env terlebih dahulu. Jangan menjalankan
-                        seeder pada database operasional tanpa pemeriksaan dan backup.
-                    </p>
+                    <p class="note"><strong>Perhatian:</strong> Baca <a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/jimny-coffee/docs/INSTALLATION.md">panduan instalasi</a> sebelum membuat key, menjalankan migration, atau seeder. Jangan gunakan database operasional.</p>
                 </article>
 
                 <article class="panel">
                     <h3>Konfigurasi Midtrans</h3>
-                    <img src="assets/readme-brown/midtrans-sandbox.png" alt="Konfigurasi Midtrans" />
-                    <img src="assets/readme-brown/midtrans-webhook.png" alt="Midtrans webhook" />
+                    <p>Gunakan kredensial Sandbox sendiri melalui konfigurasi lokal. Integrasi pembayaran eksternal bersifat opsional.</p>
+                    <p><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/jimny-coffee/docs/INSTALLATION.md">Konfigurasi Midtrans dan batasan callback lokal</a>.</p>
                 </article>
             </div>
         </section>
@@ -190,17 +181,17 @@ php artisan serve</code></pre>
             <div class="grid three">
                 <article class="panel compact">
                     <h3>Pengujian QRIS</h3>
-                    <img src="assets/readme-brown/pengujian-qris.png" alt="Pengujian QRIS" />
+                    <p><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/jimny-coffee/docs/TESTING.md">Cakupan CI, browser audit dan pengujian pembayaran</a>. Hasil historis bukan jaminan kesiapan produksi.</p>
                 </article>
 
                 <article class="panel compact">
                     <h3>Troubleshooting</h3>
-                    <img src="assets/readme-brown/troubleshooting.png" alt="Troubleshooting" />
+                    <p><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/jimny-coffee/docs/INSTALLATION.md">Troubleshooting instalasi</a>. Gunakan database testing terisolasi.</p>
                 </article>
 
                 <article class="panel compact">
                     <h3>Catatan keamanan</h3>
-                    <img src="assets/readme-brown/catatan-keamanan.png" alt="Catatan keamanan" />
+                    <p><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/jimny-coffee/docs/APPLICATION-SECURITY.md">Application Security</a> dan <a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/SECURITY.md">kebijakan pelaporan kerentanan</a>.</p>
                 </article>
             </div>
         </section>
@@ -214,22 +205,23 @@ php artisan serve</code></pre>
             <div class="grid two">
                 <article class="panel">
                     <h3>Arsip dokumentasi</h3>
-                    <img src="assets/readme-brown/dokumentasi-pendukung-arsip.png" alt="Dokumentasi pendukung arsip" />
+                    <p><a href="https://github.com/Satar2007/Proyek-Informatika/tree/main/docs/legacy">Arsip historis</a> dan <a href="https://github.com/Satar2007/Proyek-Informatika/tree/main/docs/progress">riwayat kontribusi</a>. Versi lama tidak otomatis berlaku untuk baseline sekarang.</p>
                 </article>
 
                 <article class="panel">
-                    <h3>Tautan dokumen</h3>
+                    <h3>Dokumentasi baseline terbaru</h3>
                     <ul class="doc-links">
-                        <li><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/docs/legacy/README-KASIR-COMPACT.md" target="_blank">Panduan Kasir Compact</a></li>
-                        <li><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/docs/legacy/README-PEMBARUAN-UI.md" target="_blank">Pembaruan Antarmuka</a></li>
-                        <li><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/docs/legacy/README-SIDEBAR-GUI.md" target="_blank">Panduan Sidebar dan GUI</a></li>
-                        <li><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/docs/legacy/README-TEMA-EMBER.md" target="_blank">Dokumentasi Tema Ember</a></li>
-                        <li><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/docs/legacy/SMART_SYSTEM.md" target="_blank">Dokumentasi Smart System</a></li>
+                        <li><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/jimny-coffee/docs/INSTALLATION.md">Instalasi GitHub Clone</a></li>
+                        <li><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/jimny-coffee/docs/ARCHITECTURE.md">Arsitektur sistem</a></li>
+                        <li><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/jimny-coffee/docs/DATABASE.md">Database dan ERD</a></li>
+                        <li><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/jimny-coffee/docs/SMART-ASSISTANT.md">JSA &amp; AI Engineering</a></li>
+                        <li><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/jimny-coffee/docs/APPLICATION-SECURITY.md">Application Security</a></li>
+                        <li><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/jimny-coffee/docs/TESTING.md">Testing &amp; QA</a></li>
+                        <li><a href="https://github.com/Satar2007/Proyek-Informatika/blob/main/CONTRIBUTING.md">Panduan kontribusi</a></li>
                     </ul>
 
                     <p class="note">
-                        Halaman ini adalah landing page visual. Dokumentasi detail tetap
-                        tersedia di README utama dan folder arsip.
+                        Halaman ini merupakan dokumentasi statis, bukan aplikasi POS online. Jalankan aplikasi sendiri menggunakan panduan instalasi.
                     </p>
                 </article>
             </div>
