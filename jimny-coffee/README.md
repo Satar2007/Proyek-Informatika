@@ -4,7 +4,7 @@ Aplikasi Laravel untuk Point of Sale, inventaris, pengelolaan akun dan karyawan,
 
 - [README utama proyek](../README.md)
 - [Panduan kontribusi](../CONTRIBUTING.md)
-- [Changelog](../CHANGELOG.md) · [Draft release notes](../docs/RELEASE-NOTES-v3.0.0.md)
+- [Changelog](../CHANGELOG.md) · [Official release](https://github.com/Satar2007/Proyek-Informatika/releases/tag/v3.0.0-final-superset)
 - [Instalasi dari GitHub Clone](docs/INSTALLATION.md)
 - [Arsitektur sistem](docs/ARCHITECTURE.md)
 - [Database dan ERD](docs/DATABASE.md)
@@ -41,4 +41,4 @@ Ikuti [INSTALLATION.md](docs/INSTALLATION.md) terlebih dahulu. Dari direktori `j
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Akses `http://127.0.0.1:8000`. Server ini untuk pengembangan lokal. Jangan mengunggah `.env`, kredensial, data operasional atau bobot model lokal. Untuk pengujian, gunakan database dan kredensial testing terpisah; jangan menjalankan suite pada database pengembangan yang berisi data penting.
+Akses `http://127.0.0.1:8000`. Server ini ditujukan untuk pengembangan lokal. Lihat [Testing & QA](docs/TESTING.md) untuk pengujian terisolasi dan [Deployment readiness](docs/deployment-readiness.md) untuk batasan deployment.

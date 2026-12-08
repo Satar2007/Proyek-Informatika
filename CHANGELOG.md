@@ -1,17 +1,22 @@
 # Changelog — JIMNY Coffee
 
-Riwayat milestone terpilih; bukan daftar lengkap setiap commit. Nomor R adalah tahap validasi aplikasi, nomor D adalah tahap dokumentasi. Tanggal publikasi versi baru ditetapkan saat release benar-benar diterbitkan.
+Riwayat milestone terpilih; bukan daftar lengkap setiap commit.
 
-## [Unreleased] — Final Engineering Superset
+## [Unreleased]
 
-Kandidat tag: `v3.0.0-final-superset`. Baseline aplikasi: merge [PR #57](https://github.com/Satar2007/Proyek-Informatika/pull/57), commit [`6fecf7f`](https://github.com/Satar2007/Proyek-Informatika/commit/6fecf7fccf5085b6f8b41333cbcd602941786089). Pembaruan dokumentasi D01–D11 disiapkan pada 8 Desember 2026. Tag dan release baru belum diterbitkan pada saat penyusunan catatan ini.
+- Penyempurnaan README, kebijakan kontribusi dan keamanan untuk pembaca publik.
+- Penyelarasan status dokumentasi dengan release v3.0.0 yang telah diterbitkan.
+
+## [v3.0.0] — 2026-12-08 — Final Engineering Superset
+
+Release publik: [`v3.0.0-final-superset`](https://github.com/Satar2007/Proyek-Informatika/releases/tag/v3.0.0-final-superset), commit `cca4dcd` (PR #58). Baseline aplikasi: PR #57 (`6fecf7f`). Laravel dan Python ML CI pada PR #58: 2/2 lulus.
 
 ### Added
 
 - Panduan [instalasi dari GitHub Clone](jimny-coffee/docs/INSTALLATION.md) dengan konfigurasi lokal, database baru, akun opt-in, AI dan Midtrans Sandbox opsional.
 - Dokumentasi [arsitektur](jimny-coffee/docs/ARCHITECTURE.md), [database dan ERD](jimny-coffee/docs/DATABASE.md), [JSA](jimny-coffee/docs/SMART-ASSISTANT.md), [keamanan aplikasi](jimny-coffee/docs/APPLICATION-SECURITY.md) dan [testing](jimny-coffee/docs/TESTING.md).
 - [Security policy](SECURITY.md), [panduan kontribusi](CONTRIBUTING.md), template pull request dan [indeks screenshot](docs/screenshots/README.md).
-- [Draft release notes](docs/RELEASE-NOTES-v3.0.0.md) untuk publikasi setelah review.
+- [Official release notes](https://github.com/Satar2007/Proyek-Informatika/releases/tag/v3.0.0-final-superset).
 
 ### Changed
 
@@ -23,7 +28,7 @@ Kandidat tag: `v3.0.0-final-superset`. Baseline aplikasi: merge [PR #57](https:/
 
 ### Scope
 
-Perubahan D01–D11 hanya dokumentasi dan halaman statis proyek. Tidak mengubah source aplikasi, migration, test, workflow CI, data operasional atau model AI. Distribusi publik hanya source dan dokumentasi; tidak menyertakan kredensial, database operasional, atau bobot model hasil pengembangan. Status produksi masih memerlukan penerimaan deployment terpisah.
+Perubahan PR #58 hanya dokumentasi dan halaman statis proyek. Tidak mengubah source aplikasi, migration, test, workflow CI, data operasional atau model AI. Distribusi publik hanya source dan dokumentasi; tidak menyertakan kredensial, database operasional, atau bobot model hasil pengembangan. Status produksi masih memerlukan penerimaan deployment terpisah.
 
 ## Milestone aplikasi — Desember 2026
 

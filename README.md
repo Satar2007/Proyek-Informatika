@@ -3,9 +3,8 @@
 
   <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=25&duration=3000&pause=1000&color=BC783F&center=true&vCenter=true&width=500&lines=Smart+Point+of+Sale;Coffee+Shop+Management" alt="Smart Point of Sale" />
 
-  <h1>JIMNY Coffee — Final Engineering Superset</h1>
-  <p><strong>Intelligent Point of Sale &amp; Coffee Shop Management System</strong></p>
-  <p>Point of Sale · Inventory · Secure Payments · Business Intelligence · Local AI</p>
+  <p><strong>Final Engineering Superset · <a href="https://github.com/Satar2007/Proyek-Informatika/releases/tag/v3.0.0-final-superset">v3.0.0</a></strong></p>
+  <p>Inventory · Payments · Business Intelligence · Local AI</p>
 
   <img src="https://img.shields.io/badge/Laravel-13.44.1-EF4444?style=flat-square" alt="Laravel 13.44.1" />
   <img src="https://img.shields.io/badge/PHP-8.4.1%2B-777BB4?style=flat-square" alt="PHP 8.4.1+ (locked dependencies)" />
@@ -21,7 +20,7 @@
 
 **JIMNY Coffee** adalah aplikasi web untuk mengelola operasional kedai kopi dalam satu sistem: pemesanan, transaksi tunai dan QRIS, inventaris, pengelolaan karyawan, laporan bisnis, serta asisten AI lokal. Proyek ini dikembangkan secara kolaboratif oleh mahasiswa Informatika Universitas Sanata Dharma sebagai proyek akademik dan portofolio rekayasa perangkat lunak.
 
-> **Baseline aplikasi:** [`6fecf7f`](https://github.com/Satar2007/Proyek-Informatika/commit/6fecf7fccf5085b6f8b41333cbcd602941786089), merge [PR #57](https://github.com/Satar2007/Proyek-Informatika/pull/57), 6 Desember 2026. Status: kandidat aplikasi lokal teruji pada lingkup yang dicatat; belum merupakan penerimaan deployment produksi. Dokumentasi ini menggunakan snapshot source 8 Desember 2026. Nama edisi Final Engineering Superset adalah identitas dokumentasi, bukan tag release baru yang telah diterbitkan.
+> **Release:** [v3.0.0 — 8 Desember 2026](https://github.com/Satar2007/Proyek-Informatika/releases/tag/v3.0.0-final-superset) · [PR #58](https://github.com/Satar2007/Proyek-Informatika/pull/58) · CI 2/2 lulus. Baseline source aplikasi: [`6fecf7f`](https://github.com/Satar2007/Proyek-Informatika/commit/6fecf7fccf5085b6f8b41333cbcd602941786089) (PR #57); rilis dokumentasi tidak mengubah kode aplikasi. [GitHub Pages](https://satar2007.github.io/Proyek-Informatika/) menyediakan situs dokumentasi, bukan deployment Laravel.
 
 ## Fitur utama
 
@@ -69,7 +68,7 @@ flowchart TD
     ML -. reviewed candidate artifacts .-> AI
 ```
 
-Diagram menunjukkan integrasi konseptual, bukan urutan pemanggilan method atau jaminan semua jalur dijalankan. Source Laravel berada dalam [`jimny-coffee/`](jimny-coffee/); proses learning dan eksperimen AI berada dalam [`jimny-coffee/scripts/`](jimny-coffee/scripts/).
+Diagram konseptual integrasi sistem. Detail komponen dan alur tersedia dalam [arsitektur sistem](jimny-coffee/docs/ARCHITECTURE.md).
 
 ## JIMNY Smart Assistant
 
@@ -98,10 +97,7 @@ Untuk Kasir, agregasi transaksi dibatasi pada akun sendiri; Owner/Admin dapat me
 
 ### Forecasting dan pengelolaan model
 
-- Owner V20 membandingkan Moving Average 28 hari dan Weekday Blend, dengan evaluasi historis dan holdout. Saran restok merupakan estimasi porsi menu, bukan instruksi pembelian atau perubahan stok otomatis.
-- Model utama pada runtime lokal tim adalah `jimny-qwen3:adaptive`. Tag Small, Security Candidate dan Rollback merupakan bagian eksperimen pengembangan; kandidat bukan otomatis model produksi. Bobot model hasil pengembangan tidak tersedia melalui GitHub Clone.
-- Pipeline learning mendukung snapshot data dan pembaruan konteks offline. Mode `Run-JsaUnified.ps1 -DailyOnly` tidak menjalankan QLoRA bulanan. Keberhasilan pembaruan konteks tidak membuktikan perubahan bobot atau peningkatan kualitas inference.
-- Dataset pengembangan dapat mencakup data sintetis. Hasil benchmark atau forecasting pada data tersebut tidak menjamin akurasi bisnis nyata. Lihat [Quality Gate V3](jimny-coffee/docs/JSA-Quality-Gate-V3.md) dan [Semantic Gate](jimny-coffee/docs/JSA-Semantic-Gate-Fase5.md) untuk dokumentasi fase evaluasi.
+JSA mendukung forecasting statistik (Moving Average dan Weekday Blend), eksperimen Random Forest, serta pipeline evaluasi dan fine-tuning kandidat. Pembaruan konteks offline berbeda dari pelatihan bobot model; kandidat memerlukan evaluasi sebelum promosi. Bobot hasil pengembangan tidak didistribusikan melalui GitHub Clone. Detail metode, model, dan quality gate tersedia di [JSA & AI Engineering](jimny-coffee/docs/SMART-ASSISTANT.md).
 
 ## Keamanan aplikasi
 
@@ -115,9 +111,9 @@ Untuk Kasir, agregasi transaksi dibatasi pada akun sendiri; Owner/Admin dapat me
 | Operational safety | Pemisahan database pengujian, pembatasan seeder, security event logging dan panduan recovery. |
 | AI security | Pembatasan role, isolasi konteks/simulasi dan validasi fakta bisnis. |
 
-CSP enforcement sudah diuji pada halaman tertentu di staging HTTP, tetapi konfigurasi default source masih report-only. TLS, secure cookies pada deployment HTTPS, HSTS, kompatibilitas QRIS pihak ketiga dan penerimaan produksi tetap memerlukan validasi. Tidak ada klaim bahwa aplikasi bebas kerentanan.
+CSP default masih report-only. Enforcement telah diuji pada halaman staging tertentu; penerimaan deployment HTTPS/LAN dan produksi belum selesai.
 
-Panduan lengkap: [Application Security](jimny-coffee/docs/APPLICATION-SECURITY.md) · [Kebijakan pelaporan kerentanan](SECURITY.md).
+[Application Security](jimny-coffee/docs/APPLICATION-SECURITY.md) · [Security Policy](SECURITY.md).
 
 ## Technology stack
 
@@ -161,7 +157,7 @@ npm ci
 npm run build
 ```
 
-Setelah itu, ikuti [panduan instalasi lengkap](jimny-coffee/docs/INSTALLATION.md) untuk membuat database baru, mengatur `.env`, membuat APP_KEY pada instalasi baru, menjalankan migration, dan menyiapkan akun lokal melalui seeder opt-in. Jangan menjalankan migration atau seeder pada database yang sudah berisi data tanpa peninjauan dan backup.
+Lanjutkan dengan [panduan instalasi lengkap](jimny-coffee/docs/INSTALLATION.md) untuk konfigurasi `.env`, APP_KEY, database kosong, migration, dan akun awal melalui seeder opt-in.
 
 Setelah konfigurasi dan inisialisasi database selesai:
 
@@ -169,7 +165,7 @@ Setelah konfigurasi dan inisialisasi database selesai:
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Buka <http://127.0.0.1:8000>. AI generatif lokal dan Midtrans Sandbox bersifat opsional; panduan lengkap menjelaskan keduanya, termasuk perbedaan model dasar dan model hasil pengembangan. Source publik tidak menyertakan kredensial, data operasional, atau bobot model hasil pengembangan.
+Buka <http://127.0.0.1:8000>. Ollama dan Midtrans Sandbox dapat dikonfigurasi secara opsional melalui panduan instalasi.
 
 ## Pengujian dan validasi
 
@@ -182,9 +178,9 @@ Buka <http://127.0.0.1:8000>. AI generatif lokal dan Midtrans Sandbox bersifat o
 | R10 authenticated staging | 37 PASS, 0 FAIL, 4 SKIP | Pemeriksaan role, HTTP, CSP, JavaScript dan aset lokal pada source PR #57; exit 0. |
 | R11 bounded GET | 5/10 worker PASS; 25 worker melampaui batas p95 uji 2,5 detik | PHP development server, bukan benchmark kapasitas produksi. |
 
-Angka di atas berasal dari log pengujian lokal tim 6 Desember 2026; laporan lengkap privat tidak disertakan dalam Git. Suite tidak dijumlahkan karena lingkup dapat tumpang tindih. Pengujian R10 tidak mencakup mutasi checkout/absensi, seluruh aset pihak ketiga, atau HTTPS LAN. R9–R15 belum seluruhnya selesai. CI pada setiap commit perlu diperiksa di [GitHub Actions](https://github.com/Satar2007/Proyek-Informatika/actions).
+Hasil historis di atas tidak dijumlahkan karena cakupannya dapat tumpang tindih. Pada PR #58, kedua job CI (Laravel dan Python ML) lulus. Status pemeriksaan terbaru tersedia di [GitHub Actions](https://github.com/Satar2007/Proyek-Informatika/actions).
 
-Panduan reproduksi, cakupan CI, hasil historis dan batasan pengujian: [Testing & Quality Assurance](jimny-coffee/docs/TESTING.md). Gunakan clone dan database testing terisolasi; suite PHP dapat mengubah skema dan data.
+[Testing & Quality Assurance](jimny-coffee/docs/TESTING.md) menjelaskan reproduksi, cakupan, dan batasan. Clean-clone acceptance, HTTPS/LAN, mutating E2E lengkap, beban produksi representatif, dan penerimaan kandidat AI belum terverifikasi sepenuhnya.
 
 ## Struktur repository
 
@@ -204,7 +200,7 @@ Proyek-Informatika/
 └── README.md
 ```
 
-`vendor/`, `node_modules/`, `public/build/`, `.env`, bobot Ollama dan aset runtime JSA privat tidak otomatis tersedia dari clone. Jangan commit data transaksi, hash password, konfigurasi mesin, backup, atau credential ke repository publik.
+Dependensi, konfigurasi lokal, data operasional, dan bobot AI privat tidak disertakan dalam clone; panduan instalasi menjelaskan cara menyiapkan lingkungan baru.
 
 ## Dokumentasi
 
@@ -222,12 +218,12 @@ Panduan instalasi dan dokumentasi teknis:
 | Backup & recovery | [Disaster recovery](jimny-coffee/docs/disaster-recovery.md) |
 | AI learning | [AutoLearning Fase 3](jimny-coffee/docs/JSA-Qwen3-AutoLearning-Fase3.md) · [Balanced Training](jimny-coffee/docs/JSA-Balanced-Training-Fase6.md) |
 | AI validation | [Explicit calculator](jimny-coffee/docs/JSA-Fase8-Explicit-Calculator.md) · [Quality Gate V3](jimny-coffee/docs/JSA-Quality-Gate-V3.md) · [Review Gate](jimny-coffee/docs/JSA-Fase9C-Review-Gate.md) |
-| Release | [Changelog](CHANGELOG.md) · [Draft release notes](docs/RELEASE-NOTES-v3.0.0.md) |
+| Release | [Changelog](CHANGELOG.md) · [Official release](https://github.com/Satar2007/Proyek-Informatika/releases/tag/v3.0.0-final-superset) |
 | Kontribusi | [Contribution guide](CONTRIBUTING.md) · [GitHub Pages source](docs/index.html) |
 | Kontribusi historis | [Bukti Week 1](docs/progress/week-01/) |
 | Panduan lama | [README lengkap sebelumnya](docs/guides/README-LENGKAP.md) · [Arsip legacy](docs/legacy/) |
 
-Dokumen lama dipertahankan sebagai catatan fase pengembangan; versi, status atau perintah lama tidak otomatis berlaku untuk baseline sekarang. Dokumentasi historis bukan pengganti panduan instalasi untuk baseline ini.
+Dokumentasi fase lama merupakan arsip pengembangan. Gunakan panduan instalasi terbaru untuk lingkungan baru.
 
 ## Riwayat pengembangan
 
@@ -239,12 +235,12 @@ Dokumen lama dipertahankan sebagai catatan fase pengembangan; versi, status atau
 | [PR #55](https://github.com/Satar2007/Proyek-Informatika/pull/55) | R8 local release candidate. |
 | [PR #56](https://github.com/Satar2007/Proyek-Informatika/pull/56) | Verifikasi fakta POS, konsolidasi AI dan perlindungan offline learning. |
 | [PR #57](https://github.com/Satar2007/Proyek-Informatika/pull/57) | Dukungan pertanyaan live POS singkat. |
+| [v3.0.0 — Final Engineering Superset](https://github.com/Satar2007/Proyek-Informatika/releases/tag/v3.0.0-final-superset) | Release source publik dan dokumentasi engineering; PR #58, 8 Desember 2026. |
 
-Kandidat tag berikutnya adalah `v3.0.0-final-superset`, belum diterbitkan. Lihat [changelog](CHANGELOG.md) dan [draft release notes](docs/RELEASE-NOTES-v3.0.0.md). Publikasi menunggu validasi dokumentasi dan review tim; tag historis tidak diganti. GitHub Pages adalah situs statis dokumentasi, bukan bukti bahwa Laravel/MySQL sudah di-host secara online.
 
 ## Kontributor tim
 
-Proyek kolaborasi Informatika — Universitas Sanata Dharma. Pembagian berikut mengikuti dokumentasi tim sebelumnya; bukti pekerjaan per anggota dapat dilihat pada [arsip progress](docs/progress/).
+Proyek kolaborasi Informatika — Universitas Sanata Dharma.
 
 | Anggota | Kontribusi utama |
 | :-- | :-- |
@@ -254,12 +250,4 @@ Proyek kolaborasi Informatika — Universitas Sanata Dharma. Pembagian berikut m
 | Afrino Alka Daraya | Shift, absensi dan pengajuan izin. |
 | Valentinus | Autentikasi, manajemen akun dan dokumentasi. |
 
-Kontribusi dilakukan melalui branch dan pull request sesuai [panduan kontribusi](CONTRIBUTING.md). Gunakan perubahan kecil yang dapat direview, hindari commit rahasia dan jangan menjalankan pengujian destruktif pada data operasional.
-
----
-
-<div align="center">
-  <strong>JIMNY COFFEE</strong><br />
-  <sub>Software Engineering · Business Intelligence · Local AI · Application Security</sub><br />
-  <sub>Proyek akademik Informatika — Universitas Sanata Dharma</sub>
-</div>
+[Riwayat kontribusi](docs/progress/) · [Contributing](CONTRIBUTING.md).
