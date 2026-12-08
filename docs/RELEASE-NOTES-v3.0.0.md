@@ -1,10 +1,10 @@
 # JIMNY Coffee v3.0.0 — Final Engineering Superset
 
-> Draft release notes. Kandidat tag `v3.0.0-final-superset`. Baseline aplikasi: PR #57 (`6fecf7f`). Tanggal release, target commit final dan status CI harus diverifikasi setelah merge dokumentasi; tag belum diterbitkan saat draft ini disusun.
+> Release publik diterbitkan 8 Desember 2026. [Official GitHub release](https://github.com/Satar2007/Proyek-Informatika/releases/tag/v3.0.0-final-superset) · commit `cca4dcd` · PR #58 · CI 2/2 lulus.
 
 ## Overview
 
-JIMNY Coffee adalah proyek akademik manajemen kedai kopi berbasis Laravel, yang menyatukan transaksi POS, inventaris, pembayaran, analitik bisnis, manajemen karyawan, dan JIMNY Smart Assistant. Edisi ini menyiapkan milestone source publik yang terdokumentasi, bukan persetujuan deployment produksi.
+JIMNY Coffee adalah proyek akademik manajemen kedai kopi berbasis Laravel, yang menyatukan transaksi POS, inventaris, pembayaran, analitik bisnis, manajemen karyawan, dan JIMNY Smart Assistant. Edisi ini merupakan milestone source publik yang terdokumentasi, bukan persetujuan deployment produksi.
 
 ## Highlights
 
@@ -41,7 +41,3 @@ Release publik hanya mencakup source code dan dokumentasi yang boleh dipublikasi
 - [JSA & AI Engineering](../jimny-coffee/docs/SMART-ASSISTANT.md)
 - [Application Security](../jimny-coffee/docs/APPLICATION-SECURITY.md) dan [Security Policy](../SECURITY.md)
 - [Deployment readiness](../jimny-coffee/docs/deployment-readiness.md)
-
-## Publication gate (maintainer)
-
-Sebelum membuat tag/release: periksa diff dokumentasi, tautan, screenshot dan rahasia; pastikan review PR serta CI relevan lulus, dan `main` memuat commit yang disetujui. Pastikan tag kandidat belum dipakai, pertahankan tag historis, dan catat SHA target. Ubah status draft/tanggal sesuai hasil aktual dan konfirmasikan kembali catatan release. Jangan memindahkan tag yang telah terbit, mengunggah aset privat, atau menyatakan production-ready hanya karena release source diterbitkan.
