@@ -32,6 +32,29 @@ return new class extends Migration
 
     public function down(): void
     {
+        // InnoDB may reuse the unique index as the foreign-key supporting
+        // index. Install a replacement before removing the unique constraint.
+        if (DB::connection()->getDriverName() === 'mysql') {
+            $indexes = DB::select('SHOW INDEX FROM payments');
+            $support = false;
+            foreach ($indexes as $index) {
+                if ($index->Key_name !== 'payments_transaction_id_unique'
+                    && (int) $index->Seq_in_index === 1
+                    && $index->Column_name === 'transaction_id'
+                    && $index->Sub_part === null
+                    && $index->Index_type === 'BTREE'
+                    && ($index->Visible ?? 'YES') === 'YES') {
+                    $support = true;
+                    break;
+                }
+            }
+            if (! $support) {
+                Schema::table('payments', function (Blueprint $table) {
+                    $table->index('transaction_id', 'payments_transaction_id_fk_support_index');
+                });
+            }
+        }
+
         Schema::table('payments', function (Blueprint $table) {
             $table->dropUnique('payments_transaction_id_unique');
         });

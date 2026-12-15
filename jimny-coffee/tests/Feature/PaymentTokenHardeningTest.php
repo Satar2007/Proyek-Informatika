@@ -7,14 +7,78 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\MidtransService;
 use App\Services\PaymentService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
 
 class PaymentTokenHardeningTest extends TestCase
 {
-    use RefreshDatabase;
+    private bool $freshSchemaReady = false;
+
+    // The payment intent must commit outside any test-level transaction.
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->assertDedicatedTestDatabase();
+        Http::preventStrayRequests();
+        $this->freshSchema();
+        $this->freshSchemaReady = true;
+    }
+
+    private function assertDedicatedTestDatabase(): void
+    {
+        $db = DB::connection();
+        $githubCi = getenv('GITHUB_ACTIONS') === 'true' && getenv('CI') === 'true';
+        $expectedUser = $githubCi ? 'ci_test' : 'jimny_test';
+        $expectedAccount = $githubCi ? 'ci_test@%' : 'jimny_test@localhost';
+        if (!app()->environment('testing')
+            || $db->getDriverName() !== 'mysql'
+            || $db->getDatabaseName() !== 'satar_integrated_test'
+            || $db->getConfig('host') !== '127.0.0.1'
+            || (string) $db->getConfig('port') !== '3306'
+            || $db->getConfig('username') !== $expectedUser
+            || !empty($db->getConfig('url'))
+            || !empty($db->getConfig('unix_socket'))
+            || $db->transactionLevel() !== 0
+            || (bool) config('midtrans.is_production')
+            || config('midtrans.server_key')) {
+            throw new RuntimeException('Unsafe payment test database configuration.');
+        }
+        $identity = $db->selectOne('SELECT CURRENT_USER() AS account, DATABASE() AS db_name, @@port AS server_port');
+        if ($identity->db_name !== 'satar_integrated_test'
+            || $identity->account !== $expectedAccount
+            || (int) $identity->server_port !== 3306) {
+            throw new RuntimeException('Unsafe payment test database identity.');
+        }
+    }
+
+    private function freshSchema(): void
+    {
+        // Never roll back the protective intent migration to clean up test data.
+        // Invalidate the shared state before DDL, even on failure.
+        $this->assertDedicatedTestDatabase();
+        RefreshDatabaseState::$migrated = false;
+        $this->artisan('migrate:fresh', ['--force' => true])->assertExitCode(0);
+        $this->assertTrue(DB::getSchemaBuilder()->hasTable('user_role_audits'));
+        $this->assertTrue(DB::getSchemaBuilder()->hasColumn('payments', 'midtrans_token_attempted_at'));
+        $this->assertSame(0, DB::transactionLevel());
+    }
+
+    protected function tearDown(): void
+    {
+        try {
+            // Remove committed fixture rows even if the following test uses
+            // DatabaseTransactions instead of RefreshDatabase.
+            if ($this->freshSchemaReady) {
+                $this->freshSchema();
+            }
+        } finally {
+            RefreshDatabaseState::$migrated = false;
+            parent::tearDown();
+        }
+    }
 
     private function paymentFor(User $cashier, string $reservation = 'reserved'): Payment
     {
@@ -82,6 +146,7 @@ class PaymentTokenHardeningTest extends TestCase
 
         $payment = $this->paymentFor($cashier);
         $transactionLevelBeforeRequest = DB::transactionLevel();
+        $this->assertSame(0, $transactionLevelBeforeRequest);
 
         $fake = new class extends MidtransService {
             public int $transactionLevelDuringRequest = -1;
@@ -106,6 +171,8 @@ class PaymentTokenHardeningTest extends TestCase
             $transactionLevelBeforeRequest,
             $fake->transactionLevelDuringRequest
         );
+        $this->assertSame(0, $fake->transactionLevelDuringRequest);
+        $this->assertNotNull($payment->fresh()->midtrans_token_attempted_at);
         $this->assertDatabaseHas('payments', [
             'id' => $payment->id,
             'midtrans_snap_token' => 'TEST-SNAP-TOKEN-OUTSIDE-TRANSACTION',

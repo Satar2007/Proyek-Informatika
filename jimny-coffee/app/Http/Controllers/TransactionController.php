@@ -242,7 +242,13 @@ class TransactionController extends Controller
                 );
             }
 
-            // KASUS 1: Belum pernah dibuatkan Snap Token.
+            // An unresolved remote attempt must not be cancelled locally.
+            // Polling can still reconcile a verified remote terminal status.
+            if ($payment->hasUnresolvedSnapAttempt()) {
+                return back()->with('error', 'Status sesi Midtrans belum pasti. Periksa status pembayaran sebelum membatalkan.');
+            }
+
+            // KASUS 1: Belum pernah meminta Snap Token.
             // Tidak ada permintaan pembatalan ke Midtrans.
             if (blank($payment->midtrans_snap_token)) {
                 $hasil = DB::transaction(function () use ($id, $user) {
@@ -281,7 +287,7 @@ class TransactionController extends Controller
 
                     // Token bisa saja dibuat oleh permintaan lain
                     // ketika kasir menekan tombol Batalkan.
-                    if (filled($p->midtrans_snap_token)) {
+                    if (filled($p->midtrans_snap_token) || $p->hasUnresolvedSnapAttempt()) {
                         return [
                             'ok' => false,
                             'message' => 'Snap Token baru saja dibuat. Muat ulang halaman lalu coba pembatalan kembali.',

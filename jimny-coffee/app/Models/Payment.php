@@ -12,6 +12,7 @@ class Payment extends Model
         'external_id',
         'qris_string',
         'midtrans_snap_token',
+        'midtrans_token_attempted_at',
         'payment_status',
         'status',
         'uang_diterima',
@@ -23,9 +24,16 @@ class Payment extends Model
     protected $casts = [
         'paid_at' => 'datetime',
         'expired_at' => 'datetime',
+        'midtrans_token_attempted_at' => 'datetime',
         'uang_diterima' => 'integer',
         'kembalian' => 'integer',
     ];
+
+    public function hasUnresolvedSnapAttempt(): bool
+    {
+        return blank($this->midtrans_snap_token)
+            && $this->midtrans_token_attempted_at !== null;
+    }
 
     public function transaction()
     {
