@@ -104,9 +104,40 @@ class PaymentController extends Controller
                         return $currentPayment->midtrans_snap_token;
                     }
 
-                    // Request Midtrans berjalan di luar database transaction.
-                    $newToken = $this->midtransService
-                        ->buatSnapToken($currentPayment);
+                    // Persist the intent BEFORE the external call. A null token
+                    // is no longer proof that no remote session was created.
+                    if (DB::transactionLevel() !== 0) {
+                        throw new \RuntimeException('Snap intent requires an independent commit.');
+                    }
+                    $currentPayment = DB::transaction(function () use ($paymentId) {
+                        $p = Payment::with('transaction')->lockForUpdate()->findOrFail($paymentId);
+                        if (!$p->transaction || $p->metode !== 'qris'
+                            || $p->payment_status !== 'waiting'
+                            || $p->transaction->status !== 'pending'
+                            || $p->transaction->stock_reservation_status !== 'reserved'
+                            || ($p->expired_at && $p->expired_at->isPast())) {
+                            throw new ConflictHttpException('Transaksi tidak lagi menunggu pembayaran.');
+                        }
+                        if (filled($p->midtrans_snap_token)) {
+                            return $p;
+                        }
+                        if ($p->hasUnresolvedSnapAttempt()) {
+                            throw new ConflictHttpException('Status sesi Midtrans belum pasti. Periksa status pembayaran; jangan membuat token ulang.');
+                        }
+                        if (!$p->update(['midtrans_token_attempted_at' => now()])) {
+                            throw new \RuntimeException('Snap intent could not be saved.');
+                        }
+                        return $p;
+                    }, 3);
+                    if (filled($currentPayment->midtrans_snap_token)) {
+                        return $currentPayment->midtrans_snap_token;
+                    }
+                    // No network call inside the transaction, and no automatic retry.
+                    $newToken = $this->midtransService->buatSnapToken($currentPayment);
+                    if (blank($newToken)) {
+                        throw new \RuntimeException('Empty Snap token returned.');
+                    }
+                    $expectedOrderId = (string) $currentPayment->external_id;
 
                     $expiryMinutes = max(
                         5,
@@ -117,7 +148,8 @@ class PaymentController extends Controller
                     return DB::transaction(function () use (
                         $paymentId,
                         $newToken,
-                        $expiresAt
+                        $expiresAt,
+                        $expectedOrderId
                     ) {
                         $freshPayment = Payment::with('transaction')
                             ->lockForUpdate()
@@ -125,6 +157,8 @@ class PaymentController extends Controller
 
                         if (
                             !$freshPayment->transaction
+                            || (string) $freshPayment->external_id !== $expectedOrderId
+                            || $freshPayment->midtrans_token_attempted_at === null
                             || $freshPayment->payment_status !== 'waiting'
                             || $freshPayment->transaction->status !== 'pending'
                             || $freshPayment->transaction->stock_reservation_status !== 'reserved'
@@ -138,10 +172,12 @@ class PaymentController extends Controller
                             return $freshPayment->midtrans_snap_token;
                         }
 
-                        $freshPayment->update([
+                        if (!$freshPayment->update([
                             'midtrans_snap_token' => $newToken,
                             'expired_at' => $expiresAt,
-                        ]);
+                        ])) {
+                            throw new \RuntimeException('Snap token could not be saved.');
+                        }
 
                         return $newToken;
                     });
@@ -194,7 +230,7 @@ class PaymentController extends Controller
             ]);
         }
 
-        if (blank($payment->midtrans_snap_token)) {
+        if (blank($payment->midtrans_snap_token) && !$payment->hasUnresolvedSnapAttempt()) {
             return response()->json([
                 'status' => 'waiting',
             ]);
@@ -211,6 +247,7 @@ class PaymentController extends Controller
             if ($statusMidtrans === null) {
                 return response()->json([
                     'status' => 'waiting',
+                    'reconciliation_required' => $payment->hasUnresolvedSnapAttempt(),
                 ]);
             }
 

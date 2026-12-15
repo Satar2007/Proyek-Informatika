@@ -190,8 +190,15 @@ class PaymentStatusService
                 $snapToken = (string) ($payment->midtrans_snap_token ?? '');
                 $orderId = (string) $payment->external_id;
 
-                // No Snap token means no remote checkout session was created.
-                if ($snapToken === '') {
+                // A persisted attempt with no local token is ambiguous. Status
+                // API not-found cannot prove that the Snap session is absent.
+                if ($payment->hasUnresolvedSnapAttempt()) {
+                    $remote = app(MidtransService::class)->ambilStatus($payment);
+                    return $remote === null ? 'waiting' : $this->applyRemoteStatus($paymentId, $remote);
+                }
+
+                // Only a never-attempted payment may expire locally without a token.
+                if (blank($snapToken)) {
                     return $this->finalizeLocallyExpired(
                         $paymentId,
                         null,
@@ -278,6 +285,7 @@ class PaymentStatusService
                 $payment->metode !== 'qris'
                 || (string) $payment->external_id !== $expectedOrderId
                 || (string) ($payment->midtrans_snap_token ?? '') !== (string) ($expectedSnapToken ?? '')
+                || $payment->hasUnresolvedSnapAttempt()
                 || !$payment->expired_at
                 || $payment->expired_at->isFuture()
                 || $transaction->status !== 'pending'
