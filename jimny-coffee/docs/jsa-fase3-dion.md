@@ -96,8 +96,8 @@ Jangan mengurangi reservasi lagi dan jangan menebak jumlah stok yang tidak ada.
 
 ## Jalankan tes dan demo di laptop Dion
 
-Folder: C:\Users\dion1\Proyek-Informatika\jimny-coffee
-Interpreter: C:\Users\dion1\jsa-venv\Scripts\python.exe
+Folder: <folder-clone>\jimny-coffee
+Interpreter: <folder-venv>\Scripts\python.exe
 
 ```powershell
 & "$env:USERPROFILE\jsa-venv\Scripts\python.exe" -B -m unittest discover -s scripts/tests -p "test_*.py" -v

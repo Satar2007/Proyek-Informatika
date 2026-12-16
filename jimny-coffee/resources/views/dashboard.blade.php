@@ -8,7 +8,7 @@
                 </div>
 
                 <h1 class="mt-4 text-3xl font-black tracking-tight text-[#4B2E1F]">
-                    JIMNY COFFEE
+                    {{ config('jimny_brand.name') }}
                 </h1>
 
                 <p class="mt-2 max-w-2xl text-sm font-semibold text-[#7B4B2A]/80">

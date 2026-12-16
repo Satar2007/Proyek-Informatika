@@ -20,7 +20,7 @@ Pertanyaan aktual (`berapa omzet hari ini`), forecast, rekomendasi, konteks riwa
 Ekstrak ZIP ke folder sementara, lalu di PowerShell 5.1:
 
 ```powershell
-$Project = 'C:\Users\b7235\Folder Baru\Downloads\Proyek Informatika C\Satar-Integrated-Final\jimny-coffee'
+$Project = (Resolve-Path '.\jimny-coffee').Path # jalankan dari root repository
 # Dari direktori hasil ekstraksi ZIP:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File '.\Install-JsaFase8.ps1' -Project $Project
 # Jika dry-run lulus, instal secara eksplisit:

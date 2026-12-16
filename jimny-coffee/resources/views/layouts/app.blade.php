@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>JIMNY COFFEE</title>
+    <title>{{ config('jimny_brand.name') }}</title>
 
     <script src="{{ asset('js/jimny-theme-v11.js') }}?v=11.1"></script>
     <script src="{{ asset('js/jimny-theme-motion-v12.js') }}?v=12.0" defer></script>
@@ -131,9 +131,9 @@
         <aside class="app-sidebar" :class="{ 'is-open': mobileOpen }" aria-label="Navigasi utama">
             <div class="sidebar-inner">
                 <div class="brand-card">
-                    <img src="{{ asset('images/jimny-logo-round.png') }}" alt="Logo JIMNY COFFEE" class="brand-logo">
+                    <img src="{{ asset(config('jimny_brand.logo')) }}" alt="Logo {{ config('jimny_brand.name') }}" class="brand-logo">
                     <div class="min-w-0">
-                        <div class="brand-title">JIMNY COFFEE</div>
+                        <div class="brand-title">{{ config('jimny_brand.name') }}</div>
                         <div class="brand-sub">GOOD COFFEE &middot; BETTER MOOD</div>
                     </div>
                 </div>

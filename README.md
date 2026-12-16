@@ -1,3 +1,12 @@
+## Install on your own machine / self-host
+
+> Distribution candidate: use a new empty database, not the developer database.
+> No production hosting is provided. Review [release gates](docs/distribution/RELEASE-GATE.md).
+
+- [Windows/Linux and Docker installation](docs/distribution/INSTALLATION.md)
+- [Custom branding, Midtrans and Ollama](docs/distribution/CONFIGURATION.md)
+- [Self-hosted deployment and troubleshooting](docs/distribution/DEPLOYMENT.md)
+
 <div align="center">
   <img src="docs/assets/jimny-coffee-brown-hero.gif" alt="JIMNY COFFEE" width="100%" />
 
@@ -145,27 +154,17 @@ Versi bernomor penuh di atas berasal dari lockfile. Rentang versi adalah constra
 
 ## Quick Start
 
-Panduan ini khusus **instalasi baru dari GitHub Clone**, menggunakan database lokal kosong dan konfigurasi milik pengguna. Gunakan PHP 8.5, Composer 2, Node.js 22.12+ (seri 22), MySQL 8 dan Git. PHP minimal berdasarkan lockfile adalah 8.4.1; tetap jalankan `composer check-platform-reqs`.
+Gunakan [panduan instalasi distribusi](docs/distribution/INSTALLATION.md) dari clone baru. Native memerlukan Python 3.11+, PHP 8.5, Composer 2, Node 22.12+, MySQL 8 dan database baru kosong dengan user khusus. Docker memerlukan Docker Engine/Desktop, Compose v2 dan Python 3.11+.
 
 ```powershell
-git clone -b main https://github.com/Satar2007/Proyek-Informatika.git
+git clone https://github.com/Satar2007/Proyek-Informatika.git
 cd Proyek-Informatika\jimny-coffee
-if (-not (Test-Path '.env')) { Copy-Item '.env.example' '.env' }
-composer install
-composer check-platform-reqs
-npm ci
-npm run build
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/distribution/install-windows.ps1
 ```
 
-Lanjutkan dengan [panduan instalasi lengkap](jimny-coffee/docs/INSTALLATION.md) untuk konfigurasi `.env`, APP_KEY, database kosong, migration, dan akun awal melalui seeder opt-in.
+Linux: `bash scripts/distribution/install-linux.sh`. Docker: `python3 scripts/distribution/setup.py docker` (Windows: `python`). Installer membuat environment baru; jangan membuat `.env` manual terlebih dahulu atau menjalankan installer pada database lama. Setelah instalasi native, jalankan `php artisan serve --host=127.0.0.1 --port=8000`. Docker default tersedia di `http://127.0.0.1:8080`.
 
-Setelah konfigurasi dan inisialisasi database selesai:
-
-```powershell
-php artisan serve --host=127.0.0.1 --port=8000
-```
-
-Buka <http://127.0.0.1:8000>. Ollama dan Midtrans Sandbox dapat dikonfigurasi secara opsional melalui panduan instalasi.
+Lihat [konfigurasi branding dan AI](docs/distribution/CONFIGURATION.md) serta [panduan hosting sendiri](docs/distribution/DEPLOYMENT.md). Fresh install tetap harus dibuktikan melalui release gate; tidak ada server produksi yang disediakan.
 
 ## Pengujian dan validasi
 

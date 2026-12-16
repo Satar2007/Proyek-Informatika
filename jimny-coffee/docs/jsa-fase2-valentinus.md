@@ -2,7 +2,7 @@
 
 ## Posisi pekerjaan
 
-Folder Windows: `C:\Users\MSI\Projects\Proyek-Informatika\jimny-coffee`.
+Folder Windows: `<folder-clone>\jimny-coffee`.
 Branch: `feature/valentinus-jsa-fase2-forecast`, dibuat dari Fase 1 `8f1421e`.
 Repository: https://github.com/Satar2007/Proyek-Informatika.
 Tidak ada commit/push otomatis. Jangan gunakan `git add .` karena folder lama
@@ -20,7 +20,7 @@ Integrasi Laravel, penyimpanan tabel jsa_*, scheduler, dan fallback PHP masuk Fa
 ## Menjalankan di PowerShell
 
 ```powershell
-Set-Location "C:\Users\MSI\Projects\Proyek-Informatika\jimny-coffee"
+Set-Location .\jimny-coffee
 & "$env:USERPROFILE\jsa-venv\Scripts\python.exe" -B -m unittest discover -s scripts/tests -p "test_*.py" -v
 ```
 
@@ -42,7 +42,7 @@ Opsi pembanding Ridge, dengan folder hasil terpisah agar hasil auto tetap ada:
 ```
 
 Tidak perlu aktivasi venv; perintah memakai interpreter venv langsung.
-CSV dummy sudah diambil dari `D:\Satar-Integrated-Final.zip` pada komputer Valentinus.
+CSV dummy sudah diambil dari `arsip lokal historis (tidak disertakan)` pada komputer Valentinus.
 Tidak perlu Laravel/MySQL untuk menjalankan eksperimen offline ini.
 
 ## Metode

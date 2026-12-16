@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>JIMNY COFFEE</title>
+    <title>{{ config('jimny_brand.name') }}</title>
 
     <script src="{{ asset('js/jimny-theme-v11.js') }}?v=11.1"></script>
     <script src="{{ asset('js/jimny-theme-motion-v12.js') }}?v=12.0" defer></script>

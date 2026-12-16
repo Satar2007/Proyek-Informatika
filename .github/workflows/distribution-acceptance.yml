@@ -1,0 +1,86 @@
+name: Fresh distribution acceptance
+on:
+  pull_request:
+    paths:
+      - 'jimny-coffee/**'
+      - '.github/workflows/distribution-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-installer-static:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: jimny-coffee
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Windows installer self-tests
+        run: python -B scripts/distribution/test_setup.py
+      - name: Windows PowerShell syntax (not a fresh installation)
+        shell: powershell
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path (Get-Location) 'scripts/distribution/install-windows.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -ne 0) { throw 'Installer parser failed' }
+  fresh-docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: jimny-coffee
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install isolated acceptance dependency
+        run: python -m pip install pexpect==4.9.0
+      - name: Fresh Docker install, custom brand and three role smoke tests
+        run: python scripts/distribution/accept-docker.py
+  javascript-regression:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: jimny-coffee
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/JavaScript/*.test.cjs
+  fresh-native-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: jimny-coffee
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_mysql, pdo_sqlite, dom, xml, bcmath, zip, intl, gd, curl
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pexpect==4.9.0
+      - run: python scripts/distribution/test_setup.py
+      - run: python scripts/distribution/accept-native.py

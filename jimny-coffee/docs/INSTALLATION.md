@@ -1,5 +1,7 @@
 # Installation Guide — GitHub Clone
 
+> R18: gunakan [installer distribusi Windows/Linux/Docker](../../docs/distribution/INSTALLATION.md) untuk clone baru. Panduan berikut merupakan jalur manual alternatif; jangan mencampurnya dengan installer fresh.
+
 Panduan Windows / PowerShell untuk instalasi pengembangan baru JIMNY Coffee. Baseline source: merge PR #57 (`6fecf7f`, 6 Desember 2026). Tidak memerlukan data operasional atau model hasil pengembangan kelompok. AI generatif dan QRIS Sandbox adalah integrasi opsional.
 
 [Kembali ke README utama](../../README.md) · [README aplikasi](../README.md)
@@ -146,7 +148,7 @@ Buka <http://127.0.0.1:8000>. Login dengan akun lokal yang dibuat pada langkah 5
 
 ## 7. AI lokal (opsional)
 
-POS dan jawaban fakta yang didukung tidak membutuhkan model bahasa generatif. Controller lokal pada baseline ini memanggil `http://127.0.0.1:11434/api/chat` dengan nama model `jimny-qwen3:adaptive` yang ditulis langsung pada source. Nama itu bukan bobot model yang tersedia dari clone.
+POS dan jawaban fakta yang didukung tidak membutuhkan model bahasa generatif. Dua controller PHP menggunakan `JIMNY_OLLAMA_URL` dan `JIMNY_OLLAMA_MODEL` (default `http://127.0.0.1:11434` dan `jimny-qwen3:adaptive`). Nama model default bukan bobot model yang tersedia dari clone. Anda dapat memilih model yang sudah tersedia tanpa membuat alias; lihat [konfigurasi R18](../../docs/distribution/CONFIGURATION.md).
 
 Untuk percobaan publik, pengguna dapat menggunakan model dasar kompatibel melalui alias lokal **hanya jika alias tersebut belum digunakan**. Aktifkan Ollama pada komputer yang menjalankan Laravel dan periksa `ollama list` serta `ollama help cp`. Jika alias `jimny-qwen3:adaptive` sudah ada, jangan menimpa model tersebut.
 
