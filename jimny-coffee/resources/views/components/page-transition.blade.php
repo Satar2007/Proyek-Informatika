@@ -33,8 +33,8 @@
     </div>
 
     <div class="pt-brand">
-        <img class="pt-logo" src="{{ asset('images/jimny-logo-round.png') }}" alt="">
-        <div class="pt-title">JIMNY COFFEE</div>
+        <img class="pt-logo" src="{{ asset(config('jimny_brand.logo')) }}" alt="">
+        <div class="pt-title">{{ config('jimny_brand.name') }}</div>
         <div class="pt-tag">Nikmati setiap tegukan, rasakan bedanya.</div>
         <div class="pt-line"></div>
     </div>

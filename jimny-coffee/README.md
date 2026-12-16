@@ -5,7 +5,7 @@ Aplikasi Laravel untuk Point of Sale, inventaris, pengelolaan akun dan karyawan,
 - [README utama proyek](../README.md)
 - [Panduan kontribusi](../CONTRIBUTING.md)
 - [Changelog](../CHANGELOG.md) · [Official release](https://github.com/Satar2007/Proyek-Informatika/releases/tag/v3.0.0-final-superset)
-- [Instalasi dari GitHub Clone](docs/INSTALLATION.md)
+- [Instalasi dari GitHub Clone](../docs/distribution/INSTALLATION.md)
 - [Arsitektur sistem](docs/ARCHITECTURE.md)
 - [Database dan ERD](docs/DATABASE.md)
 - [Testing & Quality Assurance](docs/TESTING.md)
@@ -35,7 +35,7 @@ Aplikasi Laravel untuk Point of Sale, inventaris, pengelolaan akun dan karyawan,
 
 ## Menjalankan aplikasi
 
-Ikuti [INSTALLATION.md](docs/INSTALLATION.md) terlebih dahulu. Dari direktori `jimny-coffee/`, setelah dependensi, konfigurasi, database dan build selesai:
+Ikuti [panduan instalasi distribusi](../docs/distribution/INSTALLATION.md) terlebih dahulu. Dari direktori `jimny-coffee/`, setelah dependensi, konfigurasi, database dan build selesai:
 
 ```powershell
 php artisan serve --host=127.0.0.1 --port=8000

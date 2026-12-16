@@ -6,7 +6,7 @@
 </style>
 <div class="owner-overview">
     <div class="owner-heading">
-        <div><h1>Dashboard</h1><p>Ringkasan bisnis dan operasional JIMNY COFFEE.</p></div>
+        <div><h1>Dashboard</h1><p>Ringkasan bisnis dan operasional {{ config('jimny_brand.name') }}.</p></div>
         <time class="owner-date" datetime="{{ today()->toDateString() }}">{{ today()->format('d M Y') }}</time>
     </div>
 

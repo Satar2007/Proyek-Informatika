@@ -214,8 +214,8 @@ class JimnyLocalAiController extends Controller
                 $response = Http::connectTimeout(3)
                     ->timeout(55)
                     ->withOptions(['stream' => true, 'read_timeout' => 35])
-                    ->post('http://127.0.0.1:11434/api/chat', [
-                        'model' => 'jimny-qwen3:adaptive',
+                    ->post(rtrim((string) config('jimny_ai.ollama_url'), '/') . '/api/chat', [
+                        'model' => config('jimny_ai.ollama_model'),
                         'messages' => $messages,
                         'stream' => true,
                         'think' => false,

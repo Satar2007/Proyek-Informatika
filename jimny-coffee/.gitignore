@@ -35,3 +35,11 @@ __pycache__/
 .env.*
 !.env.example
 .env.backup*
+
+# Distribution runtime / private backup
+.env.docker
+.env.docker.*
+*.sql
+*.sql.gz
+*.dump
+.venv/

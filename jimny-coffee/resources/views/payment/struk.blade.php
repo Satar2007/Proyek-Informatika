@@ -195,11 +195,11 @@
 
     {{-- Header --}}
     <div class="center">
-        <p class="title">JIMNY COFFEE</p>
+        <p class="title">{{ config('jimny_brand.name') }}</p>
         <div class="brand-line"></div>
-        <p class="subtitle">Coffee Shop</p>
-        <p class="subtitle">Jl. Cindelaras No. 44</p>
-        <p class="subtitle">Telp: 0812-3456-7890</p>
+        <p class="subtitle">{{ config('jimny_brand.tagline') }}</p>
+        @if(config('jimny_brand.address'))<p class="subtitle">{{ config('jimny_brand.address') }}</p>@endif
+        @if(config('jimny_brand.phone'))<p class="subtitle">Telp: {{ config('jimny_brand.phone') }}</p>@endif
     </div>
 
     <div class="line"></div>

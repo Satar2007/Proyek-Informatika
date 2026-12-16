@@ -1,0 +1,98 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:?Run setup.py docker first}
+      MYSQL_USER: ${DB_USERNAME:?Required}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Required}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Required}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --protocol=TCP -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" -D\"$$MYSQL_DATABASE\" -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+  app:
+    build:
+      context: .
+      target: app
+    environment: &app_env
+      APP_NAME: JIMNY
+      APP_ENV: production
+      APP_DEBUG: 'false'
+      APP_KEY: ${APP_KEY:?Required}
+      APP_URL: ${APP_URL:-http://127.0.0.1:8080}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: '3306'
+      DB_DATABASE: ${DB_DATABASE:?Required}
+      DB_USERNAME: ${DB_USERNAME:?Required}
+      DB_PASSWORD: ${DB_PASSWORD:?Required}
+      CACHE_STORE: database
+      SESSION_DRIVER: database
+      SESSION_ENCRYPT: 'true'
+      SESSION_HTTP_ONLY: 'true'
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+      QUEUE_CONNECTION: database
+      LOG_CHANNEL: stderr
+      MIDTRANS_IS_PRODUCTION: ${MIDTRANS_IS_PRODUCTION:-false}
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
+      MIDTRANS_CLIENT_KEY: ${MIDTRANS_CLIENT_KEY:-}
+      MIDTRANS_SIGNATURE_SECRET_KEY: ${MIDTRANS_SIGNATURE_SECRET_KEY:-}
+      MIDTRANS_LOCK_STORE: database
+      JIMNY_SEED_DEFAULT_USERS: 'false'
+      JIMNY_BRAND_NAME: ${JIMNY_BRAND_NAME:-JIMNY COFFEE}
+      JIMNY_BRAND_LOGO: ${JIMNY_BRAND_LOGO:-images/jimny-logo-round.png}
+      JIMNY_BRAND_TAGLINE: ${JIMNY_BRAND_TAGLINE:-Coffee Shop}
+      JIMNY_BRAND_ADDRESS: ${JIMNY_BRAND_ADDRESS:-}
+      JIMNY_BRAND_PHONE: ${JIMNY_BRAND_PHONE:-}
+      JIMNY_OLLAMA_URL: ${JIMNY_OLLAMA_URL:-http://127.0.0.1:11434}
+      JIMNY_OLLAMA_MODEL: ${JIMNY_OLLAMA_MODEL:-jimny-qwen3:adaptive}
+      JIMNY_CSP_REPORT_ONLY: 'true'
+      JIMNY_CSP_ENFORCE: ${JIMNY_CSP_ENFORCE:-false}
+      JIMNY_HSTS_ENABLED: ${JIMNY_HSTS_ENABLED:-false}
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "127.0.0.1:${JIMNY_HTTP_PORT:-8080}:8080"
+    volumes:
+      - app_storage:/var/www/html/storage:ro
+    depends_on:
+      - app
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/up"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  queue:
+    profiles: ["workers"]
+    build: {context: ., target: app}
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=1", "--timeout=90"]
+    environment: *app_env
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      db: {condition: service_healthy}
+    restart: unless-stopped
+  scheduler:
+    profiles: ["workers"]
+    build: {context: ., target: app}
+    command: ["php", "artisan", "schedule:work"]
+    environment: *app_env
+    volumes:
+      - app_storage:/var/www/html/storage
+    depends_on:
+      db: {condition: service_healthy}
+    restart: unless-stopped
+volumes:
+  db_data:
+  app_storage:

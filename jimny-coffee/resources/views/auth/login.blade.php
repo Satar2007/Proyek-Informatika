@@ -1,6 +1,6 @@
 <x-guest-layout>
     {{-- JIMNY V11.2 Clean Glass: same auth routes, CSRF, errors and remember token. --}}
-    <section class="jimny-login-stage" aria-label="Masuk ke JIMNY COFFEE">
+    <section class="jimny-login-stage" aria-label="Masuk ke {{ config('jimny_brand.name') }}">
         <header class="jimny-login-topline">
             <div class="jimny-login-theme-wrap">
                 <span class="jimny-login-theme-caption">Tema</span>
@@ -12,10 +12,10 @@
             <article class="jimny-stage-card login-card">
                 <div class="jimny-stage-brand">
                     <div class="jimny-stage-logo-wrap">
-                        <img class="jimny-stage-logo" src="{{ asset('images/jimny-logo-round.png') }}" alt="Logo JIMNY COFFEE">
+                        <img class="jimny-stage-logo" src="{{ asset(config('jimny_brand.logo')) }}" alt="Logo {{ config('jimny_brand.name') }}">
                     </div>
                     <p class="jimny-stage-overline">GOOD COFFEE · BETTER MOOD</p>
-                    <h1>JIMNY COFFEE</h1>
+                    <h1>{{ config('jimny_brand.name') }}</h1>
                     <p class="jimny-stage-tagline">Coffee Shop Management System</p>
                 </div>
                 <div class="jimny-stage-form-wrap">
@@ -50,7 +50,7 @@
                     </form>
                 </div>
             </article>
-            <p class="jimny-stage-copyright">© {{ date('Y') }} JIMNY COFFEE</p>
+            <p class="jimny-stage-copyright">© {{ date('Y') }} {{ config('jimny_brand.name') }}</p>
         </div>
     </section>
 </x-guest-layout>

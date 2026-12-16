@@ -14,7 +14,7 @@
             </h1>
 
             <p class="mt-2 max-w-2xl text-sm font-semibold text-[#7B4B2A]/80">
-                Atur data menu, kategori, harga, stok, dan status menu JIMNY COFFEE.
+                Atur data menu, kategori, harga, stok, dan status menu {{ config('jimny_brand.name') }}.
             </p>
         </div>
 

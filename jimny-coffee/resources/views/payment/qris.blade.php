@@ -21,7 +21,7 @@
             </h1>
 
             <p class="mt-2 max-w-2xl text-sm font-semibold text-[#7B4B2A]/80">
-                Scan QRIS JIMNY COFFEE, lalu konfirmasi setelah pembayaran diterima.
+                Scan QRIS {{ config('jimny_brand.name') }}, lalu konfirmasi setelah pembayaran diterima.
             </p>
         </div>
 
@@ -48,7 +48,7 @@
                     <div class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-[#E8D8C7]">
                         <img
                             src="{{ asset('images/qris-asli.jpeg') }}"
-                            alt="QRIS JIMNY COFFEE"
+                            alt="QRIS {{ config('jimny_brand.name') }}"
                             class="h-auto w-[300px] max-w-full rounded-2xl object-contain"
                         >
                     </div>

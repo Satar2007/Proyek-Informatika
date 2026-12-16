@@ -102,8 +102,8 @@ class JimnyOwnerV20Controller extends Controller
                 ->header('Cache-Control', 'private, no-store');
         }
         try {
-            $response=Http::connectTimeout(3)->timeout(48)->post('http://127.0.0.1:11434/api/chat',[
-                'model'=>'jimny-qwen3:adaptive','stream'=>false,'think'=>false,'keep_alive'=>'30m',
+            $response=Http::connectTimeout(3)->timeout(48)->post(rtrim((string) config('jimny_ai.ollama_url'), '/') . '/api/chat',[
+                'model'=>config('jimny_ai.ollama_model'),'stream'=>false,'think'=>false,'keep_alive'=>'30m',
                 'messages'=>$messages,
                 'options'=>['temperature'=>.15,'num_predict'=>650,'num_ctx'=>8192]]);
             if(!$response->successful())throw new \RuntimeException('Ollama unavailable');
@@ -141,7 +141,7 @@ class JimnyOwnerV20Controller extends Controller
                 'source' => $source,
                 'mode' => $mode,
                 'answer_verified' => false,
-                'engine' => 'ollama:jimny-qwen3:adaptive',
+                'engine' => 'ollama:' . config('jimny_ai.ollama_model'),
                 'fallback' => false,
             ])->header('Cache-Control', 'private, no-store');
         }catch(\Throwable $e){SecurityEventLogger::recordAuthenticated(SecurityEvent::AiResponseFailed, $r);return response()->json([

@@ -14,7 +14,7 @@
             </h1>
 
             <p class="mt-2 max-w-2xl text-sm font-semibold text-[#7B4B2A]/80">
-                Ringkasan bisnis dan operasional JIMNY COFFEE hari ini.
+                Ringkasan bisnis dan operasional {{ config('jimny_brand.name') }} hari ini.
             </p>
         </div>
 
